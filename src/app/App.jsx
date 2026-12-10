@@ -5,7 +5,7 @@ function App() {
         Warung Bang Jack
       </p>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
