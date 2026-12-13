@@ -1,0 +1,16 @@
+{
+  "name": "warung-bang-jack",
+  "version": "0.1.0",
+  "private": true,
+  "description": "POS Warung Bang Jack — Tim A26-CS297 (Asah 2026)",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace backend & npm run dev --workspace frontend",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend",
+    "test": "npm run test --workspace backend"
+  }
+}
