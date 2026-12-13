@@ -65,3 +65,22 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-38** Konkurensi: baris produk dikunci `FOR UPDATE ... ORDER BY id` (urutan tetap) → bebas deadlock; stok tak pernah negatif (trigger + `INSUFFICIENT_STOCK`).
 - **K-39** Penjaga membuka penjualan milik orang lain via id → **404** (bukan 403), agar keberadaan transaksi orang lain tidak bocor.
 - **K-40** `business_date` (DATE) dinormalkan ke `YYYY-MM-DD` dari komponen tanggal LOKAL (bukan `toISOString()` yang menggeser zona).
+
+## PERUBAHAN SCOPE (mulai Fase 5)
+- **K-41** Pekerjaan berhenti di **BACKEND**. Frontend dikerjakan tim lain.
+  - **Fase 7 (frontend) DIHAPUS** dari rencana. Tidak membuat komponen/halaman/proyek Vite apa pun.
+  - **1b-D** (ekspor PNG Figma) **DITUTUP**, bukan lagi penghalang. **P-05 ditutup** dengan alasan "di luar scope backend".
+  - Baris checklist penerimaan menyangkut **layar, 360 px, dan console.error** **DICABUT**; dilaporkan sebagai **di luar scope**, bukan lulus/gagal.
+  - **CORS_ORIGIN tetap** ada dan harus benar (frontend tim lain memanggil API ini).
+  - Sisa rencana: Fase 5 → Fase 6 → **Fase 7-baru (serah terima backend)**.
+- **K-42** `buy_price` & `gross_profit` tetap tidak dikirim ke penjaga; kontrak `{ data, meta }` / `{ error }` tetap. Tim frontend akan mengandalkan `Idempotency-Key` (sales) dan `request_id` (stock/in) — didokumentasikan di `docs/SERAH-TERIMA-FRONTEND.md` pada Fase 7-baru.
+
+## Fase 5 (pindai struk + AI)
+- **K-43** AI_PROVIDER=mock dikerjakan penuh; jalur http dibuat & diuji terhadap **server HTTP tiruan** (bukan layanan AE). Tidak mengklaim jalur http "berhasil" tanpa dijalankan.
+- **K-44** SHA-256 dihitung SEBELUM AI; duplikat berkas pada scan hidup → 409, AI tidak dipanggil (dibuktikan via `aiStats.callCount`).
+- **K-45** AI dipanggil DI LUAR transaksi DB dengan `AI_TIMEOUT_MS`. Kegagalan: 504 AI_TIMEOUT, 502 AI_UNAVAILABLE, 502 AI_INVALID_RESPONSE, 422 AI_EXTRACTION_FAILED, 422 NO_ITEMS_DETECTED — semua `details.fallback="manual_stock_in"` + `details.scan_id`, scan `failed`, stok tak berubah.
+- **K-46** `aiResponseSchema` mengabaikan field tak dikenal, menolak hanya bila field wajib salah tipe/tiada.
+- **K-47** matcher: persis→alias→ai_hint(≥0.86)→similarity; auto hanya bila ≥0.86 DAN unggul ≥0.1 (MARGIN). "1.000" = QUANTITY_INVALID. Issues §3C: NO_MATCH, AMBIGUOUS_MATCH, QUANTITY_INVALID, UNIT_MISMATCH, PRODUCT_INACTIVE.
+- **K-48** Alias dipelajari saat confirm (raw_name→product_id di `product_aliases`); pindai berikutnya match_method='alias'. UNIT_MISMATCH tetap dilaporkan bila satuan struk beda (data nyata), tanpa menghalangi pemetaan alamat alias.
+- **K-49** Duplikat isi (content_fingerprint) ditahan di needs_review; penjaga approve → 403; pemilik perlu acknowledge_duplicate:true.
+- **K-50** `ai_raw` & `ai_duration_ms` selalu tersimpan; untuk timeout/unavailable `ai_raw` boleh null (AI tak menjawab) tapi `ai_duration_ms` tetap ada.

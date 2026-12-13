@@ -39,4 +39,9 @@ export const Errors = {
     new AppError('LAST_OWNER', 'Tidak boleh menonaktifkan/menurunkan pemilik terakhir aktif.', {
       status: 409,
     }),
+  imageRequired: () =>
+    new AppError('IMAGE_REQUIRED', 'Berkas gambar wajib diunggah (field "image").', { status: 400 }),
+  tooLarge: (code, message) => new AppError(code, message, { status: 413 }),
+  unsupportedImage: () =>
+    new AppError('UNSUPPORTED_IMAGE', 'Format gambar harus JPEG, PNG, atau WebP.', { status: 415 }),
 };
