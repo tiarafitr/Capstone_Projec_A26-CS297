@@ -33,6 +33,7 @@ export const Errors = {
     new AppError('NOT_FOUND', `${resource} tidak ditemukan.`, { status: 404 }),
   validation: (message, details) =>
     new AppError('VALIDATION_ERROR', message, { status: 400, details }),
+  unprocessable: (code, message, details) => new AppError(code, message, { status: 422, details }),
   conflict: (code, message, details) => new AppError(code, message, { status: 409, details }),
   lastOwner: () =>
     new AppError('LAST_OWNER', 'Tidak boleh menonaktifkan/menurunkan pemilik terakhir aktif.', {

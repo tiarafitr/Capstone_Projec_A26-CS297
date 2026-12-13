@@ -46,3 +46,12 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-24** `GET /auth/me` & setiap request ber-autentikasi membaca ulang `is_active`/`role` dari DB (bukan hanya token), sehingga penonaktifan berlaku seketika.
 
 - **K-19 (1b-I)** `test_scenario_error.csv` dipakai sebagai sumber kasus uji; `validateTransaction.js` menolak Quantity −3/0 (`INVALID_QUANTITY`), Transaction_ID duplikat (`DUPLICATE_TRANSACTION_ID`), Unit_Price kosong/float `17500.0` (`INVALID_PRICE`), Payment_Method asing (`INVALID_PAYMENT_METHOD`). Bukti: `test/1b-validation.test.js` (**9 lulus**).
+
+## Fase 3 (barang, kategori, stok)
+- **K-26** `normalizeName` di JS dibuat **identik** dengan `normalize_name_key()` di DB (pola ASCII `[^a-z0-9]+`), agar pesan "duplikat" di aplikasi konsisten dengan unique index `(name_key, unit_key)`. Terbukti lewat uji banding JS vs SQL.
+- **K-27** Duplikat & kode bentrok dibedakan: `DUPLICATE_PRODUCT` (dengan `details.existing`) vs `DUPLICATE_CODE`. Lookup `existing` setelah unique violation memakai **pool autocommit** (transaksi sudah ABORT setelah error; query di client akan 500).
+- **K-28** Filter `buy_price`: penjaga **tidak pernah** menerima `buy_price` di respons produk (termasuk `GET /products/:id`).
+- **K-29** `DELETE /products/:id` = nonaktifkan (`is_active=false`), idempoten; riwayat `stock_movements` utuh.
+- **K-30** `POST /stock/in` idempotensi lewat `request_id` (dicek di awal transaksi: bila ada movement dengan request_id itu → kembalikan batch lama, `replayed=true`, tanpa menambah stok). Satu movement per produk per batch (`batch_id` acak, `unique(batch_id, product_id)`), kuantitas baris produk sama digabung.
+- **K-31** `PATCH /products` dengan `stock` → `400` `details.code=STOCK_EDIT_FORBIDDEN` (bukan diam-diam diabaikan), selaras aturan stok-lewat-buku-besar.
+- **K-32** `GET /stock` urutan status dipaksakan di SQL (`CASE` Habis/Menipis/Tersedia) lalu `name_key`, agar stabil & deterministik.

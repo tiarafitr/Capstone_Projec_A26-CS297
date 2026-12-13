@@ -4,6 +4,9 @@ import { config } from './config.js';
 import { getPool } from './db.js';
 import authRouter from './routes/auth.js';
 import usersRouter from './routes/users.js';
+import productsRouter from './routes/products.js';
+import categoriesRouter from './routes/categories.js';
+import stockRouter from './routes/stock.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -26,6 +29,9 @@ export function createApp() {
   const api = express.Router();
   api.use('/auth', authRouter);
   api.use('/users', usersRouter);
+  api.use('/products', productsRouter);
+  api.use('/categories', categoriesRouter);
+  api.use('/stock', stockRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);

@@ -3,7 +3,7 @@
 Sistem pencatatan penjualan & pemantauan stok warung: PostgreSQL (Supabase) + Express REST API + React/Vite,
 termasuk integrasi layanan AI pembaca struk.
 
-> README lengkap (git clone → login pertama) dirampungkan pada **Fase 8**. Status saat ini: Fase 0, 1, 1b, 2.
+> README lengkap (git clone → login pertama) dirampungkan pada **Fase 8**. Status saat ini: Fase 0, 1, 1b, 2, 2a, 3.
 
 ## Struktur repo
 ```
