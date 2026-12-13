@@ -41,7 +41,8 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 ## Fase 2 (auth)
 - **K-21** Pesan `INVALID_CREDENTIALS` identik untuk akun tak dikenal & sandi salah; akun tak dikenal tetap membandingkan hash dummy agar waktu respons serupa (anti-enumerasi).
 - **K-22** `ACCOUNT_INACTIVE` hanya terungkap **setelah** sandi benar, agar status akun tidak bocor ke penebak.
-- **K-23** Lock memakai HTTP `423` dengan `details.retry_after_seconds` (API.md tidak menyebut kode persis; 423 = Locked, semantik tepat). Lock gagal ke-5 langsung mengunci (5 kegagalan = terkunci).
+- **K-23 (DIKOREKSI di 2a-1)** Lock memakai **`429`** dengan `details.retry_after_seconds` sesuai API.md (baris 429: `ACCOUNT_LOCKED`/`TOO_MANY_REQUESTS`). Sebelumnya saya memakai 423 — itu pelanggaran kontrak dan sudah diperbaiki. Uji meng-assert status 429 eksplisit.
+- **K-25 (2a-2)** `ACCOUNT_INACTIVE` punya dua status sesuai API.md: **403 saat login** (kredensial benar, akun nonaktif) dan **401 untuk token yang sudah ada** milik akun nonaktif (kelompok UNAUTHENTICATED/INVALID_TOKEN/TOKEN_EXPIRED → "sesi habis, ke /login"). Middleware memakai 401; login memakai 403. Uji meng-assert keduanya.
 - **K-24** `GET /auth/me` & setiap request ber-autentikasi membaca ulang `is_active`/`role` dari DB (bukan hanya token), sehingga penonaktifan berlaku seketika.
 
 - **K-19 (1b-I)** `test_scenario_error.csv` dipakai sebagai sumber kasus uji; `validateTransaction.js` menolak Quantity −3/0 (`INVALID_QUANTITY`), Transaction_ID duplikat (`DUPLICATE_TRANSACTION_ID`), Unit_Price kosong/float `17500.0` (`INVALID_PRICE`), Payment_Method asing (`INVALID_PAYMENT_METHOD`). Bukti: `test/1b-validation.test.js` (**9 lulus**).

@@ -65,20 +65,62 @@ describe('Fase 2 · Auth & hak akses', () => {
     expect(wrongPw.body.error.message).toBe(unknown.body.error.message);
   });
 
-  it('5 kali gagal beruntun mengunci akun 15 menit (ACCOUNT_LOCKED + retry_after_seconds)', async () => {
-    await createTestUser({ username: 'terkunci', password: 'rahasia123', role: 'keeper' });
-    for (let i = 0; i < 5; i++) {
-      await request(app).post('/api/v1/auth/login').send({ identifier: 'terkunci', password: 'salah' });
+  it('4 gagal → gagal ke-5 MENGUNCI (429) → login benar saat terkunci tetap 429 + retry_after', async () => {
+    const u = await createTestUser({ username: 'terkunci', password: 'rahasia123', role: 'keeper' });
+
+    // 4 kegagalan beruntun: masih 401, belum terkunci.
+    for (let i = 0; i < 4; i++) {
+      const r = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ identifier: 'terkunci', password: 'salah' });
+      expect(r.status).toBe(401);
+      expect(r.body.error.code).toBe('INVALID_CREDENTIALS');
     }
-    const res = await request(app)
+    // Setelah 4 gagal, akun belum terkunci: sandi benar masih berhasil.
+    const beforeLock = await request(app)
       .post('/api/v1/auth/login')
-      .send({ identifier: 'terkunci', password: 'rahasia123' }); // sandi benar pun terkunci
-    expect(res.status).toBe(423);
-    expect(res.body.error.code).toBe('ACCOUNT_LOCKED');
-    expect(res.body.error.details.retry_after_seconds).toBeGreaterThan(0);
+      .send({ identifier: 'terkunci', password: 'rahasia123' });
+    expect(beforeLock.status).toBe(200);
+
+    // Reset: 5 gagal beruntun → kegagalan ke-5 mengunci (429).
+    // (Setelah login sukses di atas, counter sudah 0.)
+    let lastStatus;
+    let lastBody;
+    for (let i = 0; i < 5; i++) {
+      const r = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ identifier: 'terkunci', password: 'salah' });
+      lastStatus = r.status;
+      lastBody = r.body;
+    }
+    // Kegagalan ke-5 langsung mengembalikan 429 ACCOUNT_LOCKED.
+    expect(lastStatus).toBe(429);
+    expect(lastBody.error.code).toBe('ACCOUNT_LOCKED');
+    expect(lastBody.error.details.retry_after_seconds).toBeGreaterThan(0);
+
+    // Login dengan sandi BENAR saat terkunci tetap ditolak 429.
+    const locked = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'terkunci', password: 'rahasia123' });
+    expect(locked.status).toBe(429);
+    expect(locked.body.error.code).toBe('ACCOUNT_LOCKED');
+
+    // Simulasikan masa kunci LEWAT, lalu login benar berhasil & counter kembali 0.
+    await q('UPDATE users SET locked_until = now() - interval \'1 minute\' WHERE id = $1', [u.id]);
+    const afterLock = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'terkunci', password: 'rahasia123' });
+    expect(afterLock.status).toBe(200);
+
+    const { rows } = await q(
+      'SELECT failed_login_count, locked_until FROM users WHERE id = $1',
+      [u.id]
+    );
+    expect(rows[0].failed_login_count).toBe(0);
+    expect(rows[0].locked_until).toBeNull();
   });
 
-  it('akun nonaktif ditolak meski kredensial benar (ACCOUNT_INACTIVE)', async () => {
+  it('SAAT LOGIN akun nonaktif → 403 ACCOUNT_INACTIVE', async () => {
     await createTestUser({ username: 'nonaktif', password: 'rahasia123', role: 'keeper', isActive: false });
     const res = await request(app)
       .post('/api/v1/auth/login')
@@ -102,7 +144,7 @@ describe('Fase 2 · Auth & hak akses', () => {
     expect(ok.body.data.username).toBe('meuser');
   });
 
-  it('akun dinonaktifkan SETELAH login → token lama langsung ditolak (status dibaca segar)', async () => {
+  it('TOKEN akun dinonaktifkan di tengah sesi → 401 ACCOUNT_INACTIVE (sesi habis, bukan 403)', async () => {
     const u = await createTestUser({ username: 'diblock', password: 'rahasia123', role: 'keeper' });
     const login = await request(app)
       .post('/api/v1/auth/login')
@@ -112,7 +154,7 @@ describe('Fase 2 · Auth & hak akses', () => {
     await q('UPDATE users SET is_active = false WHERE id = $1', [u.id]);
 
     const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401); // 401 = sesi habis → frontend arahkan ke /login
     expect(res.body.error.code).toBe('ACCOUNT_INACTIVE');
   });
 

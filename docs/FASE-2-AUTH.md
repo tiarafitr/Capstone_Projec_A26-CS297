@@ -13,8 +13,8 @@ Verifikasi pada PostgreSQL asli (`warung_test`, hanya migrate — tanpa data dem
 ## Aturan yang dipenuhi
 - **Case-insensitive**: kolom `citext` (username & email); login `PEMILIK` → berhasil.
 - **Pesan seragam**: akun tak dikenal & sandi salah → `INVALID_CREDENTIALS` dengan pesan identik (+ hash dummy agar waktu serupa).
-- **Lock 5×/15 menit**: percobaan gagal ke-5 memasang `locked_until`; login berikutnya (sandi benar pun) → `423 ACCOUNT_LOCKED` + `details.retry_after_seconds`.
-- **Status akun segar**: akun dinonaktifkan setelah login → token lama langsung ditolak `403 ACCOUNT_INACTIVE`.
+- **Lock 5×/15 menit**: percobaan gagal ke-5 memasang `locked_until`; login berikutnya (sandi benar pun) → **`429 ACCOUNT_LOCKED`** + `details.retry_after_seconds` (2a-1: sesuai API.md; tidak ada 423 di kontrak).
+- **Status akun segar**: token akun yang dinonaktifkan di tengah sesi → **`401 ACCOUNT_INACTIVE`** (2a-2: "sesi habis → ke /login"). `403 ACCOUNT_INACTIVE` hanya dipakai SAAT LOGIN.
 - **Middleware peran**: `requireRole('owner')` menolak penjaga `403 FORBIDDEN`; pemilik lolos.
 - **LAST_OWNER**: pemilik aktif terakhir tidak bisa dinonaktifkan/diturunkan (`409`); bila ada pemilik lain, boleh.
 - **Ganti sandi**: sandi lama salah `401`; berhasil → login ulang dengan sandi baru berhasil.
@@ -22,6 +22,9 @@ Verifikasi pada PostgreSQL asli (`warung_test`, hanya migrate — tanpa data dem
 
 ## Koreksi bug nyata (ditemukan saat uji)
 Percobaan gagal semula dibungkus `withTransaction` sehingga `UPDATE failed_login_count` ikut **ROLLBACK** saat throw — account lock tidak pernah tersimpan (uji gagal: status 200). Diperbaiki: pencatatan kegagalan di luar transaksi (autocommit) agar tetap COMMIT walau respons error.
+
+## Uji kunci yang diwajibkan (2a)
+- `4 gagal → gagal ke-5 MENGUNCI (429) → login benar saat terkunci tetap 429 → setelah kunci lewat login benar berhasil & failed_login_count kembali 0`. Assert **status code eksplisit** (429/401/403), bukan hanya `error.code`.
 
 ## Output uji (terpasang)
 ```
@@ -34,7 +37,7 @@ Test Files  4 passed (4)
 ```
 
 ## Smoke nyata (server boot)
-`GET /health` → `{"status":"ok","database":"ok"}`; login `PEMILIK/owner12345` → token + `permissions[]` + `home=/dashboard`.
+`GET /health` → `{"status":"ok","database":"ok"}`; login dengan akun seed pemilik (username case-insensitive) → token + `permissions[]` + `home=/dashboard`.
 
 ## Catatan
 - `JWT_SECRET` wajib; tanpa itu `signToken` gagal jelas (`JWT_SECRET_MISSING`).

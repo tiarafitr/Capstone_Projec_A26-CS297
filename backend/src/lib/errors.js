@@ -11,13 +11,20 @@ export class AppError extends Error {
 export const Errors = {
   invalidCredentials: () =>
     new AppError('INVALID_CREDENTIALS', 'Username atau kata sandi salah.', { status: 401 }),
+  // 403 ACCOUNT_INACTIVE — HANYA saat login (kredensial benar tapi akun nonaktif).
   accountInactive: () =>
     new AppError('ACCOUNT_INACTIVE', 'Akun tidak aktif.', { status: 403 }),
+  // 429 ACCOUNT_LOCKED — sesuai API.md (tidak ada 423 di kontrak).
   accountLocked: (retryAfterSeconds) =>
     new AppError('ACCOUNT_LOCKED', 'Akun terkunci sementara karena percobaan login gagal.', {
-      status: 423,
+      status: 429,
       details: { retry_after_seconds: retryAfterSeconds },
     }),
+  // 401 ACCOUNT_INACTIVE — token yang SUDAH ada milik akun nonaktif.
+  // Satu kelompok dengan UNAUTHENTICATED/INVALID_TOKEN/TOKEN_EXPIRED:
+  // artinya "sesi habis -> arahkan ke halaman login" (interceptor frontend).
+  sessionAccountInactive: () =>
+    new AppError('ACCOUNT_INACTIVE', 'Sesi berakhir: akun tidak aktif.', { status: 401 }),
   unauthorized: () =>
     new AppError('UNAUTHORIZED', 'Perlu login.', { status: 401 }),
   forbidden: (message = 'Tidak punya izin.') =>

@@ -27,7 +27,9 @@ export async function authenticate(req, _res, next) {
     );
     if (rows.length === 0) return next(Errors.unauthorized());
     const user = rows[0];
-    if (!user.is_active) return next(Errors.accountInactive());
+    // Token sudah ada tetapi akun dinonaktifkan di tengah sesi → 401 (sesi habis),
+    // bukan 403 (itu khusus login). Agar interceptor frontend mengarahkan ke /login.
+    if (!user.is_active) return next(Errors.sessionAccountInactive());
 
     req.user = {
       id: user.id,
