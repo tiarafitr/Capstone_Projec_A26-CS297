@@ -1,0 +1,67 @@
+import { query } from '../db.js';
+import { verifyToken } from '../lib/jwt.js';
+import { Errors } from '../lib/errors.js';
+import { permissionsFor, homeFor } from '../lib/permissions.js';
+
+/**
+ * Autentikasi: verifikasi token, lalu BACA ULANG user dari DB.
+ * Status (is_active/role) selalu diambil segar — akun nonaktif langsung ditolak
+ * meski tokennya belum kedaluwarsa.
+ */
+export async function authenticate(req, _res, next) {
+  try {
+    const header = req.headers.authorization || '';
+    const [scheme, token] = header.split(' ');
+    if (scheme !== 'Bearer' || !token) return next(Errors.unauthorized());
+
+    let payload;
+    try {
+      payload = verifyToken(token);
+    } catch (_) {
+      return next(Errors.unauthorized());
+    }
+
+    const { rows } = await query(
+      'SELECT id, full_name, username, email, role, is_active FROM users WHERE id = $1',
+      [payload.sub]
+    );
+    if (rows.length === 0) return next(Errors.unauthorized());
+    const user = rows[0];
+    if (!user.is_active) return next(Errors.accountInactive());
+
+    req.user = {
+      id: user.id,
+      full_name: user.full_name,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      permissions: permissionsFor(user.role),
+      home: homeFor(user.role),
+    };
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Otorisasi peran. Pakai requireRole('owner') pada endpoint pemilik.
+ */
+export function requireRole(...roles) {
+  return (req, _res, next) => {
+    if (!req.user) return next(Errors.unauthorized());
+    if (!roles.includes(req.user.role)) return next(Errors.forbidden());
+    next();
+  };
+}
+
+/**
+ * Otorisasi berdasarkan permission string (selaras dengan frontend).
+ */
+export function requirePermission(perm) {
+  return (req, _res, next) => {
+    if (!req.user) return next(Errors.unauthorized());
+    if (!req.user.permissions.includes(perm)) return next(Errors.forbidden());
+    next();
+  };
+}

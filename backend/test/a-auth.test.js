@@ -1,0 +1,192 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { q, closeDb } from './helpers/db.js';
+import { createTestUser } from './helpers/users.js';
+
+// Pastikan JWT_SECRET ada untuk test.
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret-khusus-uji';
+process.env.BUSINESS_TZ = process.env.BUSINESS_TZ || 'Asia/Jakarta';
+
+const app = createApp();
+
+async function cleanup() {
+  await q('DELETE FROM users');
+}
+
+beforeAll(async () => {
+  await q('SELECT 1'); // pastikan DB hidup
+  await cleanup();
+});
+
+beforeEach(async () => {
+  await cleanup();
+});
+
+afterAll(async () => {
+  await cleanup();
+  await closeDb();
+});
+
+describe('Fase 2 · Auth & hak akses', () => {
+  it('login username case-insensitive berhasil & mengembalikan token + permissions + home', async () => {
+    await createTestUser({ username: 'PenjagaSatu', password: 'rahasia123', role: 'keeper' });
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'penjagasatu', password: 'rahasia123' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.token).toBeTruthy();
+    expect(res.body.data.user.role).toBe('keeper');
+    expect(res.body.data.user.permissions).toContain('sales.create');
+    expect(res.body.data.user.home).toBe('/sales/new');
+  });
+
+  it('login via email (case-insensitive) berhasil', async () => {
+    await createTestUser({ username: 'p1', password: 'rahasia123', role: 'owner', email: 'Boss@Warung.TEST' });
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'boss@warung.test', password: 'rahasia123' });
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.home).toBe('/dashboard');
+  });
+
+  it('sandi salah & akun tak dikenal memberi pesan SAMA (INVALID_CREDENTIALS)', async () => {
+    await createTestUser({ username: 'adauser', password: 'rahasia123', role: 'keeper' });
+    const wrongPw = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'adauser', password: 'salah' });
+    const unknown = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'tidakada', password: 'apapun' });
+    expect(wrongPw.status).toBe(401);
+    expect(unknown.status).toBe(401);
+    expect(wrongPw.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(unknown.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(wrongPw.body.error.message).toBe(unknown.body.error.message);
+  });
+
+  it('5 kali gagal beruntun mengunci akun 15 menit (ACCOUNT_LOCKED + retry_after_seconds)', async () => {
+    await createTestUser({ username: 'terkunci', password: 'rahasia123', role: 'keeper' });
+    for (let i = 0; i < 5; i++) {
+      await request(app).post('/api/v1/auth/login').send({ identifier: 'terkunci', password: 'salah' });
+    }
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'terkunci', password: 'rahasia123' }); // sandi benar pun terkunci
+    expect(res.status).toBe(423);
+    expect(res.body.error.code).toBe('ACCOUNT_LOCKED');
+    expect(res.body.error.details.retry_after_seconds).toBeGreaterThan(0);
+  });
+
+  it('akun nonaktif ditolak meski kredensial benar (ACCOUNT_INACTIVE)', async () => {
+    await createTestUser({ username: 'nonaktif', password: 'rahasia123', role: 'keeper', isActive: false });
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'nonaktif', password: 'rahasia123' });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('ACCOUNT_INACTIVE');
+  });
+
+  it('GET /auth/me tanpa token → 401; dengan token → profil', async () => {
+    await createTestUser({ username: 'meuser', password: 'rahasia123', role: 'keeper' });
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'meuser', password: 'rahasia123' });
+    const token = login.body.data.token;
+
+    const noAuth = await request(app).get('/api/v1/auth/me');
+    expect(noAuth.status).toBe(401);
+
+    const ok = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
+    expect(ok.status).toBe(200);
+    expect(ok.body.data.username).toBe('meuser');
+  });
+
+  it('akun dinonaktifkan SETELAH login → token lama langsung ditolak (status dibaca segar)', async () => {
+    const u = await createTestUser({ username: 'diblock', password: 'rahasia123', role: 'keeper' });
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ identifier: 'diblock', password: 'rahasia123' });
+    const token = login.body.data.token;
+
+    await q('UPDATE users SET is_active = false WHERE id = $1', [u.id]);
+
+    const res = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('ACCOUNT_INACTIVE');
+  });
+
+  it('middleware peran: penjaga ditolak 403 di endpoint pemilik, pemilik diterima', async () => {
+    await createTestUser({ username: 'keeperx', password: 'rahasia123', role: 'keeper' });
+    await createTestUser({ username: 'ownerx', password: 'rahasia123', role: 'owner' });
+
+    const keeperLogin = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'keeperx', password: 'rahasia123' });
+    const ownerLogin = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'ownerx', password: 'rahasia123' });
+
+    const asKeeper = await request(app)
+      .get('/api/v1/users').set('Authorization', `Bearer ${keeperLogin.body.data.token}`);
+    expect(asKeeper.status).toBe(403);
+    expect(asKeeper.body.error.code).toBe('FORBIDDEN');
+
+    const asOwner = await request(app)
+      .get('/api/v1/users').set('Authorization', `Bearer ${ownerLogin.body.data.token}`);
+    expect(asOwner.status).toBe(200);
+  });
+
+  it('ganti sandi: sandi lama salah ditolak, sandi lama benar berhasil & bisa login ulang', async () => {
+    await createTestUser({ username: 'gantisandi', password: 'lama12345', role: 'keeper' });
+    const login = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'gantisandi', password: 'lama12345' });
+    const token = login.body.data.token;
+
+    const wrongOld = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'salah', newPassword: 'baru12345' });
+    expect(wrongOld.status).toBe(401);
+
+    const ok = await request(app)
+      .post('/api/v1/auth/change-password')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ currentPassword: 'lama12345', newPassword: 'baru12345' });
+    expect(ok.status).toBe(200);
+
+    const relogin = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'gantisandi', password: 'baru12345' });
+    expect(relogin.status).toBe(200);
+  });
+
+  it('LAST_OWNER: pemilik terakhir tidak bisa dinonaktifkan (409)', async () => {
+    const owner = await createTestUser({ username: 'ownertunggal', password: 'rahasia123', role: 'owner' });
+    const login = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'ownertunggal', password: 'rahasia123' });
+    const token = login.body.data.token;
+
+    const res = await request(app)
+      .delete(`/api/v1/users/${owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('LAST_OWNER');
+  });
+
+  it('LAST_OWNER: bila ada pemilik lain, menonaktifkan ini diperbolehkan', async () => {
+    const owner = await createTestUser({ username: 'ownerA', password: 'rahasia123', role: 'owner' });
+    await createTestUser({ username: 'ownerB', password: 'rahasia123', role: 'owner' });
+    const login = await request(app)
+      .post('/api/v1/auth/login').send({ identifier: 'ownerA', password: 'rahasia123' });
+
+    const res = await request(app)
+      .delete(`/api/v1/users/${owner.id}`)
+      .set('Authorization', `Bearer ${login.body.data.token}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.is_active).toBe(false);
+  });
+
+  it('health endpoint: database ok', async () => {
+    const res = await request(app).get('/health');
+    expect(res.status).toBe(200);
+    expect(res.body.database).toBe('ok');
+  });
+});

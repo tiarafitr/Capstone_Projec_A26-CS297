@@ -3,7 +3,7 @@
 Sistem pencatatan penjualan & pemantauan stok warung: PostgreSQL (Supabase) + Express REST API + React/Vite,
 termasuk integrasi layanan AI pembaca struk.
 
-> README lengkap (git clone → login pertama) dirampungkan pada **Fase 8**. Status saat ini: Fase 0 & 1.
+> README lengkap (git clone → login pertama) dirampungkan pada **Fase 8**. Status saat ini: Fase 0, 1, 1b, 2.
 
 ## Struktur repo
 ```
@@ -24,8 +24,10 @@ CATATAN-PERTENTANGAN.md   KEPUTUSAN.md
 npm install
 cp backend/.env.example backend/.env      # isi DATABASE_URL & JWT_SECRET
 npm run db:migrate                        # buat skema
-npm run db:seed                           # isi dataset (17 produk, 500 transaksi)
+npm run db:seed                           # isi KATALOG (17 produk + kategori + 2 akun)
+npm run db:seed:demo                      # opsional: 500 transaksi historis (data demo)
 ```
+Akun seed: `pemilik / owner12345` (pemilik), `penjaga / keeper12345` (penjaga).
 `npm run dev` (menjalankan backend+frontend) aktif penuh mulai Fase 7.
 
 ## Test

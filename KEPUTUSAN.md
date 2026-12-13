@@ -36,4 +36,12 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-16 (1b-A)** Seed dipisah: `db:seed` = 17 produk + kategori + 2 akun saja; `db:seed:demo` = 500 transaksi historis; `db:seed:demo` menolak jalan bila katalog kosong. Test berjalan di DB yang hanya di-migrate atau di-seed katalog, tidak pernah pada data demo.
 - **K-17 (1b-G)** Kode dataset dipertahankan apa adanya (`products.code`). Barang baru memakai sequence `product_code_seq` mulai `BRG-0020` (`next_product_code()`). Nomor transaksi demo pakai format kita `TRX-<YYYYMMDD>-<4 digit>`; nomor asal dataset disimpan di `sales.source_reference` (migrasi `002_sale_source_meta.sql`). Format `sale_number` tidak diubah.
 - **K-18 (1b-H)** Dataset = 1 transaksi = 1 produk, tanpa `amount_paid/change_amount/status/cashier_id`. Seed demo: `status=completed`, kasir = akun pemilik, tunai/qris/dana dianggap uang pas (`amount_paid=total`, `change_amount=0`) — memenuhi `sales_completed_ck`. Keranjang multi-barang **bukan** dari dataset; fixture buatan sendiri ada di `test/helpers/fixtures.js` (`MULTI_ITEM_CART`, 4 barang) untuk uji Fase 4.
+- **K-20 (Fase 2)** Pencatatan percobaan login gagal (`failed_login_count`, `locked_until`) dilakukan **di luar** `withTransaction` (autocommit). Alasan: `withTransaction` melakukan ROLLBACK saat handler men-throw, sehingga counter kegagalan & lock tidak pernah tersimpan (bug ditemukan oleh uji, sudah diperbaiki). Perubahan ganti-sandi tetap dalam transaksi (rollback bila sandi lama salah, memang diinginkan).
+
+## Fase 2 (auth)
+- **K-21** Pesan `INVALID_CREDENTIALS` identik untuk akun tak dikenal & sandi salah; akun tak dikenal tetap membandingkan hash dummy agar waktu respons serupa (anti-enumerasi).
+- **K-22** `ACCOUNT_INACTIVE` hanya terungkap **setelah** sandi benar, agar status akun tidak bocor ke penebak.
+- **K-23** Lock memakai HTTP `423` dengan `details.retry_after_seconds` (API.md tidak menyebut kode persis; 423 = Locked, semantik tepat). Lock gagal ke-5 langsung mengunci (5 kegagalan = terkunci).
+- **K-24** `GET /auth/me` & setiap request ber-autentikasi membaca ulang `is_active`/`role` dari DB (bukan hanya token), sehingga penonaktifan berlaku seketika.
+
 - **K-19 (1b-I)** `test_scenario_error.csv` dipakai sebagai sumber kasus uji; `validateTransaction.js` menolak Quantity −3/0 (`INVALID_QUANTITY`), Transaction_ID duplikat (`DUPLICATE_TRANSACTION_ID`), Unit_Price kosong/float `17500.0` (`INVALID_PRICE`), Payment_Method asing (`INVALID_PAYMENT_METHOD`). Bukti: `test/1b-validation.test.js` (**9 lulus**).

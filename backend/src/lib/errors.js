@@ -1,0 +1,34 @@
+// Kelas & peta error API. Bentuk respons: { error: { code, message, details? } }.
+export class AppError extends Error {
+  constructor(code, message, { status = 400, details = undefined } = {}) {
+    super(message);
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+
+export const Errors = {
+  invalidCredentials: () =>
+    new AppError('INVALID_CREDENTIALS', 'Username atau kata sandi salah.', { status: 401 }),
+  accountInactive: () =>
+    new AppError('ACCOUNT_INACTIVE', 'Akun tidak aktif.', { status: 403 }),
+  accountLocked: (retryAfterSeconds) =>
+    new AppError('ACCOUNT_LOCKED', 'Akun terkunci sementara karena percobaan login gagal.', {
+      status: 423,
+      details: { retry_after_seconds: retryAfterSeconds },
+    }),
+  unauthorized: () =>
+    new AppError('UNAUTHORIZED', 'Perlu login.', { status: 401 }),
+  forbidden: (message = 'Tidak punya izin.') =>
+    new AppError('FORBIDDEN', message, { status: 403 }),
+  notFound: (resource = 'Sumber daya') =>
+    new AppError('NOT_FOUND', `${resource} tidak ditemukan.`, { status: 404 }),
+  validation: (message, details) =>
+    new AppError('VALIDATION_ERROR', message, { status: 400, details }),
+  conflict: (code, message, details) => new AppError(code, message, { status: 409, details }),
+  lastOwner: () =>
+    new AppError('LAST_OWNER', 'Tidak boleh menonaktifkan/menurunkan pemilik terakhir aktif.', {
+      status: 409,
+    }),
+};
