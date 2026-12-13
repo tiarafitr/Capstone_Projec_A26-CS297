@@ -18,13 +18,25 @@ Berikut semua pertentangan yang ditemukan. Kolom "Tindakan" = apa yang dilakukan
 - **Tindakan:** dokumen menang; seluruh hargia integer. Berkas error CSV tidak dipakai sebagai seed.
 
 ## P-04 · Dataset tanpa `unit` / tanpa struk
-- **Bertentangan/kosong:** dataset tidak punya satuan, struk, nomor struk, varian angka, atau "2 DUS".
-- **Tindakan:** `unit` diisi saat seed (lihat KEPUTUSAN.md K-02). Skenario matcher & UNIT_MISMATCH memakai **fixture sintetis yang ditandai**.
+- **Bertentangan/kosong:** dataset tidak punya kolom satuan, struk, nomor struk, varian angka, atau "2 DUS".
+- **Tindakan (diperbarui di Fase 1b, keputusan 1b-E):** satuan diambil **apa adanya** dari daftar resmi tim (17 kode). Tidak lagi ditebak dari nama. Skenario matcher & UNIT_MISMATCH memakai **fixture sintetis yang ditandai**.
+
+## P-08 · `seed_warung_bang_jack.sql` repo dataset TIDAK DIPAKAI (1b-F)
+- **Bertentangan:** `seed_warung_bang_jack.sql` mendefinisikan `products(product_code, product_name, category, purchase_price, selling_price, current_stock, min_stock)` dan satu tabel `transactions` denormalisasi (kategori sebagai teks, `current_stock` ditulis langsung) — persis melanggar aturan "stok hanya lewat buku besar" dan model kategori ternormalisasi kita.
+- **Tindakan:** SQL tersebut **tidak dipakai sebagai sumber** apa pun. Hanya CSV (`master_products`, `cleaned_transactions`) yang diambil, dan seed ditulis sendiri sesuai skema 001/002/003.
+
+## P-09 · Dataset tidak memuat data struk sama sekali (bahan Fase 5)
+- **Kekurangan bahan:** dataset tidak punya foto nota, nama pemasok, nomor struk, tanggal struk, maupun nama barang versi struk untuk `product_aliases`.
+- **Tindakan & keterbukaan:** Fase 5 akan **sepenuhnya bergantung pada `AI_PROVIDER=mock`** untuk struktur data AI. Ini dinyatakan terbuka di laporan Fase 5, bukan ditutupi. Alur HTTP ke layanan AI sungguhan tetap diuji dengan RESPONS TIRUAN yang berbentuk sama; tidak ada klaim bahwa dataset menyediakan data struk nyata.
+
+## P-10 · Format identitas dataset ≠ generator kita (1b-G)
+- **Bertentangan:** kode dataset `BRG-001` (3 digit; 005–006 hilang) vs generator kita `BRG-0017` (4 digit berurutan); `TRX-202611-001` (per bulan) vs `TRX-20261116-0001` (per hari).
+- **Tindakan:** kode dataset dipertahankan apa adanya sebagai `products.code`; penomoran barang baru mulai `BRG-0020` (sequence). `sale_number` demo memakai format kita via `sale_counters`; nomor asal dataset disimpan di `sales.source_reference`. Format `sale_number` kita **tidak diubah**.
 
 ## P-05 · Figma tidak terbaca sebagai teks
 - **Keadaan:** `https://www.figma.com/proto/kn1sSAIYIfNXrlL1q3tts4/...` adalah prototipe interaktif; tidak bisa dibaca sebagai teks oleh tooling saya (butuh JS/auth). Kosong saat di-fetch.
 - **Tindakan:** daftar layar diambil dari **daftar LAYAR FRONTEND pada instruksi** (yang tegas menyebut setiap rute). Tata letak mengikuti prinsip mobile-first; verifikasi visual terhadap Figma **belum dilakukan** dan akan dicatat di Fase 7. Tidak ada klaim bahwa tampilan = Figma sampai dicek manual.
-- **Status:** TIDAK memblokir (instruksi menyebut daftar layar eksplisit). Mohon kirim ekspor PNG/PDF bila ingin verifikasi visual.
+- **Status (diperbarui Fase 1b, 1b-D):** **TETAP TERBUKA.** Tim akan mengirim ekspor PNG tiap layar. Sampai ekspor masuk, komponen frontend **tidak ditulis** dan daftar layar **tidak dianggap final**.
 
 ## P-06 · "93 test"
 - **Bertentangan:** RANCANGAN-BACKEND §6 menyebut "93 test otomatis".

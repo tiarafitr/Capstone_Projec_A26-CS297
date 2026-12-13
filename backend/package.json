@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
+    "db:seed:demo": "node scripts/seed-demo.js",
     "test": "vitest run"
   },
   "dependencies": {
@@ -25,3 +26,4 @@
     "vitest": "^2.1.8"
   }
 }
+

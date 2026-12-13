@@ -1,0 +1,6 @@
+Transaction_ID,Timestamp,Date,Hour,Product_Code,Product_Name,Category,Quantity,Unit_Purchase_Price,Unit_Price,Total_Cost,Total_Revenue,Profit,Payment_Method
+TRX-202611-001,2026-11-02 07:08:00,2026-11-02,7,BRG-003,Gula Pasir Putih,Sembako,-3,15500,17500.0,77500,87500,10000,Tunai
+TRX-202611-002,2026-11-01 07:38:00,2026-11-01,7,BRG-009,Indomie Ayam Bawang,Makanan Instan,0,2500,3000.0,12500,15000,2500,Tunai
+TRX-202611-002,2026-11-03 16:00:00,2026-11-03,16,BRG-016,Air Mineral Le Minerale 600ml,Minuman,3,2800,3500.0,8400,10500,2100,Tunai
+TRX-202611-004,2026-11-06 08:06:00,2026-11-06,8,BRG-014,Minuman Cup Teh Rio,Minuman,5,750,,3750,5000,1250,Tunai
+TRX-202611-005,2026-11-07 07:59:00,2026-11-07,7,BRG-003,Gula Pasir Putih,Sembako,5,15500,17500.0,77500,87500,10000,Transfer_Bank_Tidak_Terdaftar
