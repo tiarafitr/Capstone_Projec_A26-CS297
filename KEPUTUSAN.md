@@ -55,3 +55,13 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-30** `POST /stock/in` idempotensi lewat `request_id` (dicek di awal transaksi: bila ada movement dengan request_id itu → kembalikan batch lama, `replayed=true`, tanpa menambah stok). Satu movement per produk per batch (`batch_id` acak, `unique(batch_id, product_id)`), kuantitas baris produk sama digabung.
 - **K-31 (DIKOREKSI 3a-1)** `PATCH /products` dengan `stock` → `400 VALIDATION_ERROR` dengan `details:[{in:'body',field:'stock',message}]` (kontrak API.md; frontend memakai `details[]` untuk error per-field). Respons tidak memakai kode karangan. Trigger DB `STOCK_DIRECT_WRITE_FORBIDDEN` tetap sebagai pengaman lapis database.
 - **K-32** `GET /stock` urutan status dipaksakan di SQL (`CASE` Habis/Menipis/Tersedia) lalu `name_key`, agar stabil & deterministik.
+
+## Fase 4 (penjualan)
+- **K-33** Preview menghitung dari harga saat ini TANPA menyimpan; `total_amount` hanya menjumlah baris yang tidak bermasalah. Pending TETAP divalidasi stok saat dibuat (agar pending tidak menjanjikan barang yang tak ada) dan divalidasi ulang saat `confirm-payment`.
+- **K-34** Snapshot harga: `unit_price` & `unit_cost` disalin ke `sale_items`; laporan historis tidak terpengaruh perubahan harga produk.
+- **K-35** `gross_profit` = `total_amount - total_cost`, DIHITUNG saat serialisasi dan HANYA disertakan untuk `role=owner` (kunci tidak ada sama sekali untuk penjaga).
+- **K-36** Idempotency lewat `Idempotency-Key` (fallback `idempotency_key` di body). Cek kunci di awal + tangkap `sales_idempotency_uq` (balapan) → ambil milik pemenang, `replayed:true`.
+- **K-37** `sale_number` dibuat dari `sale_counters` (UPSERT `ON CONFLICT (business_date)` → `last_seq+1`), format `TRX-YYYYMMDD-NNNN`. Zona bisnis Asia/Jakarta lewat `BUSINESS_TZ`.
+- **K-38** Konkurensi: baris produk dikunci `FOR UPDATE ... ORDER BY id` (urutan tetap) → bebas deadlock; stok tak pernah negatif (trigger + `INSUFFICIENT_STOCK`).
+- **K-39** Penjaga membuka penjualan milik orang lain via id → **404** (bukan 403), agar keberadaan transaksi orang lain tidak bocor.
+- **K-40** `business_date` (DATE) dinormalkan ke `YYYY-MM-DD` dari komponen tanggal LOKAL (bukan `toISOString()` yang menggeser zona).

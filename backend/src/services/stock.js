@@ -258,7 +258,9 @@ export async function listMovements({ product_id, reason, limit = 100, offset = 
     stock_before: r.stock_before,
     stock_after: r.stock_after,
     note: r.note,
-    business_date: r.business_date,
+    business_date: r.business_date instanceof Date
+      ? `${r.business_date.getFullYear()}-${String(r.business_date.getMonth() + 1).padStart(2, '0')}-${String(r.business_date.getDate()).padStart(2, '0')}`
+      : (r.business_date === null ? null : String(r.business_date).slice(0, 10)),
     created_at: r.created_at,
     created_by: r.created_by,
     created_by_name: r.created_by_name,
