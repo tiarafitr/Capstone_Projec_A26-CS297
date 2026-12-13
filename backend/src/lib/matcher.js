@@ -22,6 +22,9 @@ export const ISSUES = Object.freeze({
   QUANTITY_INVALID: 'QUANTITY_INVALID',
   UNIT_MISMATCH: 'UNIT_MISMATCH',
   PRODUCT_INACTIVE: 'PRODUCT_INACTIVE',
+  // AI mengirim null (kontrak: "jangan ditebak") -> baris ditandai, bukan ditebak.
+  NAME_UNREADABLE: 'NAME_UNREADABLE',
+  QUANTITY_UNREADABLE: 'QUANTITY_UNREADABLE',
 });
 
 /**
@@ -90,12 +93,24 @@ export function parseQuantity(raw) {
  */
 export function matchItem(item, products, aliases = new Map()) {
   const issues = [];
-  const q = parseQuantity(item.raw_quantity);
-  if (!q.ok) issues.push(ISSUES.QUANTITY_INVALID);
+
+  // Nama tak terbaca: AI mengirim null / kosong -> JANGAN ditebak.
+  const nameUnreadable = item.raw_name === null || item.raw_name === undefined || String(item.raw_name).trim() === '';
+  if (nameUnreadable) issues.push(ISSUES.NAME_UNREADABLE);
+
+  // Jumlah tak terbaca: null -> JANGAN ditebak (beda dari "1.000" = invalid).
+  const qtyNull = item.raw_quantity === null || item.raw_quantity === undefined || String(item.raw_quantity).trim() === '';
+  let q = { ok: false, value: null };
+  if (!qtyNull) {
+    q = parseQuantity(item.raw_quantity);
+    if (!q.ok) issues.push(ISSUES.QUANTITY_INVALID);
+  } else {
+    issues.push(ISSUES.QUANTITY_UNREADABLE);
+  }
 
   const activeProducts = products;
   const byId = new Map(products.map((p) => [p.id, p]));
-  const rawName = item.raw_name || '';
+  const rawName = nameUnreadable ? '' : item.raw_name;
 
   // 1) Nama persis (setelah normalisasi).
   const key = normalizeName(rawName);
@@ -131,8 +146,8 @@ export function matchItem(item, products, aliases = new Map()) {
     }
   }
 
-  // 4) Kemiripan nama.
-  if (!product) {
+  // 4) Kemiripan nama (hanya bila nama terbaca).
+  if (!product && !nameUnreadable) {
     const scored = activeProducts
       .map((p) => ({ p, score: nameSimilarity(rawName, p.name) }))
       .sort((a, b) => b.score - a.score);

@@ -46,9 +46,25 @@ Urutan: **nama persis → alias → petunjuk product_id AI (hanya `match_confide
 ## Unggahan
 `400 IMAGE_REQUIRED`, `413 IMAGE_TOO_LARGE` (>8 MB), `415 UNSUPPORTED_IMAGE`. `GET /receipts/:id/image` tanpa Authorization → 401.
 
-## Jalur http (diuji, bukan diklaim)
-- Server HTTP tiruan mengembalikan JSON `ok` → `201`, terbukti server **benar-benar dipanggil** (body memuat `image_base64`).
+## Jalur http — SESUAI KONTRAK-AI.md §Request (5a-1)
+`POST {AI_SERVICE_URL}` dengan `Content-Type: multipart/form-data`:
+- field **`image`** = berkas foto struk (JPEG/PNG/WebP);
+- field **`catalog`** = string JSON `[{ id, code, name, unit, aliases }]` dari **barang aktif** (aliases dari `product_aliases`);
+- header **`X-API-Key`** dikirim **hanya** bila `AI_SERVICE_API_KEY` terisi (bukan `Authorization: Bearer`).
+
+Diuji terhadap server HTTP tiruan yang **meng-assert isi permintaan** (bukan sekadar 200→201):
+- `content-type` multipart;
+- field `image` berisi byte gambar (PNG signature `89504e47`);
+- field `catalog` bisa `JSON.parse`, memuat **17 barang**, tiap entri ber-kunci `id/code/name/unit/aliases`, dan alias (`Gula Kiloan`) ikut terkirim;
+- `X-API-Key` ada saat env diisi, **tidak ada** saat kosong.
 - Server tiruan HTTP 500 → `502 AI_UNAVAILABLE`.
+
+## Quality flags (5a-2)
+`quality: { is_blurry, is_cropped }` dari AI. **`is_blurry:true` atau `is_cropped:true` → `needs_review` + `auto_applied:false` meski semua baris matched & tidak diduga ganda**; flag muncul di `quality_flags` pada respons. Diuji untuk kedua flag.
+
+## Issue tambahan (5a-3)
+- **`NAME_UNREADABLE` / `QUANTITY_UNREADABLE`**: AI mengirim `raw_name`/`raw_quantity` `null` (kontrak "jangan ditebak") → baris **ditandai**, tidak ditebak backend (produk/quantity dibiarkan kosong), scan `needs_review`. `raw_name:null` dianggap sah (bukan `AI_INVALID_RESPONSE`); tipe salah (mis. angka) tetap invalid.
+- **`UNIT_MISMATCH`**: struk menulis satuan beda (mis. "DUS" untuk Le Minerale bersatuan "botol") → produk terpetakan tapi `UNIT_MISMATCH`, **quantity tidak dikonversi otomatis** (penjaga mengisi jumlah dalam satuan barang). Diuji.
 
 ## DoD
 `c-receipts.test.js` & `matcher.test.js` hijau; berkas ditutup cek saldo = buku besar (`v_stock_mismatch` kosong). Total suite: **110 lulus**.

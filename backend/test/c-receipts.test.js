@@ -54,6 +54,55 @@ async function seedProducts() {
   }
 }
 
+// 17 barang untuk uji katalog jalur http (meniru jumlah produk master dataset).
+async function seed17Products() {
+  const names = [
+    'Beras Medium Super', 'Minyak Goreng Sawit 1L', 'Gula Pasir Putih', 'Telur Ayam Negeri',
+    'Indomie Goreng Original', 'Mie Sedaap Goreng', 'Indomie Ayam Bawang', 'Mie Sedaap Soto',
+    'Kopi Hitam Kapal Api Saset', 'Luwak White Koffie Saset', 'Minuman Cup Ale-Ale',
+    'Minuman Cup Teh Rio', 'Teh Pucuk Harum 350ml', 'Air Mineral Le Minerale 600ml',
+    'Chiki Balls Kecil', 'Snack Momogi', 'Roti Kemasan Aoka',
+  ];
+  for (const name of names) {
+    await asOwner(request(app).post('/api/v1/products')).send({
+      name, unit: 'pcs', sell_price: 5000, buy_price: 4000, initial_stock: 10,
+    });
+  }
+  // Alias untuk Gula agar terbukti ikut di katalog.
+  const gula = (await q("SELECT id FROM products WHERE name = 'Gula Pasir Putih'")).rows[0];
+  await q(
+    `INSERT INTO product_aliases (product_id, alias) VALUES ($1, $2)`,
+    [gula.id, 'Gula Kiloan']
+  );
+}
+
+// Parser multipart sederhana untuk uji (cukup untuk field teks & berkas).
+function parseMultipart(buf, contentType) {
+  const m = /boundary=(.+)$/.exec(contentType);
+  const boundary = `--${m[1]}`;
+  const text = buf.toString('latin1');
+  const segments = text.split(boundary).slice(1, -1);
+  const out = {};
+  for (const seg of segments) {
+    const idx = seg.indexOf('\r\n\r\n');
+    const headers = seg.slice(0, idx);
+    const bodyRaw = seg.slice(idx + 4, seg.length - 2); // buang CRLF akhir
+    const nameMatch = /name="([^"]+)"/.exec(headers);
+    if (!nameMatch) continue;
+    const name = nameMatch[1];
+    const ctMatch = /Content-Type:\s*([^\r\n]+)/i.exec(headers);
+    if (ctMatch) {
+      out[name] = {
+        contentType: ctMatch[1].trim(),
+        data: Buffer.from(bodyRaw, 'latin1'),
+      };
+    } else {
+      out[name] = bodyRaw;
+    }
+  }
+  return out;
+}
+
 beforeAll(async () => {
   await q('SELECT 1');
   await truncateAll();
@@ -310,15 +359,21 @@ describe('Fase 5 · Pindai struk + AI', () => {
     expect(ok.headers['content-type']).toContain('image/png');
   });
 
-  it('jalur AI_PROVIDER=http terhadap server HTTP tiruan', async () => {
-    await seedProducts();
-    // Server tiruan yang meniru layanan AI (BUKAN layanan AE).
-    let received = null;
+  it('jalur AI_PROVIDER=http: multipart/form-data field `image` + `catalog` (17 barang, id/code/name/unit/aliases), X-API-Key sesuai env', async () => {
+    await seed17Products();
+
+    // Server tiruan meniru layanan AE sesuai KONTRAK-AI.md (bukan layanan AE asli).
+    let captured = null;
     const fake = http.createServer((req, res) => {
-      let body = '';
-      req.on('data', (c) => (body += c));
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
       req.on('end', () => {
-        received = JSON.parse(body);
+        captured = {
+          method: req.method,
+          contentType: req.headers['content-type'] || '',
+          apiKey: req.headers['x-api-key'],
+          raw: Buffer.concat(chunks),
+        };
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           status: 'ok',
@@ -334,13 +389,68 @@ describe('Fase 5 · Pindai struk + AI', () => {
 
     config.ai.provider = 'http';
     config.ai.serviceUrl = `http://127.0.0.1:${port}/extract`;
+    config.ai.serviceApiKey = 'kunci-rahasia-ae';
     try {
       const res = await upload('ignored-for-http');
       expect(res.status).toBe(201);
       expect(res.body.data.supplier_name).toBe('PT Tiruan');
-      // Bukti benar-benar memanggil server tiruan: body memuat image_base64.
-      expect(received).toBeTruthy();
-      expect(received.image_base64).toBeTruthy();
+
+      // (a) content-type multipart/form-data.
+      expect(captured.method).toBe('POST');
+      expect(captured.contentType).toMatch(/^multipart\/form-data; boundary=/);
+
+      // (c) X-API-Key dikirim karena env terisi.
+      expect(captured.apiKey).toBe('kunci-rahasia-ae');
+
+      const parts = parseMultipart(captured.raw, captured.contentType);
+
+      // (a) field `image` berisi byte gambar (PNG signature).
+      expect(parts.image).toBeTruthy();
+      expect(parts.image.contentType).toContain('image/png');
+      expect(parts.image.data.subarray(0, 4).toString('hex')).toBe('89504e47');
+
+      // (b) field `catalog` JSON: 17 barang, kunci id/code/name/unit/aliases.
+      expect(typeof parts.catalog).toBe('string');
+      const catalog = JSON.parse(parts.catalog);
+      expect(Array.isArray(catalog)).toBe(true);
+      expect(catalog).toHaveLength(17);
+      for (const c of catalog) {
+        expect(Object.keys(c).sort()).toEqual(['aliases', 'code', 'id', 'name', 'unit']);
+        expect(Array.isArray(c.aliases)).toBe(true);
+      }
+      // Aliases ikut terkirim.
+      const gula = catalog.find((c) => c.name === 'Gula Pasir Putih');
+      expect(gula.aliases).toContain('Gula Kiloan');
+    } finally {
+      config.ai.provider = 'mock';
+      config.ai.serviceUrl = '';
+      config.ai.serviceApiKey = '';
+      await new Promise((r) => fake.close(r));
+    }
+  });
+
+  it('jalur http: TANPA AI_SERVICE_API_KEY -> header X-API-Key tidak dikirim', async () => {
+    await seedProducts();
+    let apiKeyHeader = 'UNSET';
+    const fake = http.createServer((req, res) => {
+      req.on('data', () => {});
+      req.on('end', () => {
+        apiKeyHeader = req.headers['x-api-key'];
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          status: 'ok', items: [{ raw_name: 'Gula Pasir Putih', raw_quantity: '1', raw_unit: 'kg' }],
+        }));
+      });
+    });
+    await new Promise((r) => fake.listen(0, r));
+    const port = fake.address().port;
+    config.ai.provider = 'http';
+    config.ai.serviceUrl = `http://127.0.0.1:${port}/extract`;
+    config.ai.serviceApiKey = '';
+    try {
+      const res = await upload('x');
+      expect(res.status).toBe(201);
+      expect(apiKeyHeader).toBeUndefined();
     } finally {
       config.ai.provider = 'mock';
       config.ai.serviceUrl = '';
@@ -367,6 +477,65 @@ describe('Fase 5 · Pindai struk + AI', () => {
       config.ai.serviceUrl = '';
       await new Promise((r) => fake.close(r));
     }
+  });
+
+  it.each([
+    ['quality_blurry', 'is_blurry'],
+    ['quality_cropped', 'is_cropped'],
+  ])('quality %s → needs_review + auto_applied false meski semua baris matched & tak diduga ganda; flag muncul di respons', async (scenario, flag) => {
+    await seedProducts();
+    const res = await upload(scenario);
+    expect(res.status).toBe(201);
+    expect(res.body.data.status).toBe('needs_review');
+    expect(res.body.data.auto_applied).toBe(false);
+    // Semua baris actually matched (bukan karena baris bermasalah).
+    expect(res.body.data.items.every((i) => i.status === 'matched')).toBe(true);
+    expect(res.body.data.duplicate_of).toBeNull();
+    // quality_flags muncul di respons.
+    expect(res.body.data.quality_flags).toContain(flag);
+    // Stok TIDAK berubah sampai confirm.
+    expect(await stockOf('Gula Pasir Putih')).toBe(10);
+  });
+
+  it('AI mengirim name:null / quantity:null → NAME_UNREADABLE / QUANTITY_UNREADABLE, scan needs_review, TIDAK ditebak', async () => {
+    await seedProducts();
+    const res = await upload('null_name');
+    expect(res.status).toBe(201);
+    expect(res.body.data.status).toBe('needs_review');
+
+    const byName = res.body.data.items;
+    const nameIssue = byName.find((i) => (i.issues || []).includes('NAME_UNREADABLE'));
+    const qtyIssue = byName.find((i) => (i.issues || []).includes('QUANTITY_UNREADABLE'));
+    expect(nameIssue).toBeTruthy();
+    expect(qtyIssue).toBeTruthy();
+    // Tidak ditebak: quantity/ produk untuk baris yang quantity-nya null tidak diisi.
+    expect(qtyIssue.quantity).toBeNull();
+    // Baris name:null tidak dipetakan ke produk manapun (tidak ditebak).
+    expect(nameIssue.product_id).toBeNull();
+  });
+
+  it('UNIT_MISMATCH: struk "DUS" untuk Le Minerale (satuan barang "botol") → needs_review, quantity tidak dikonversi, penjaga isi jumlah satuan barang', async () => {
+    // Le Minerale dengan satuan nyata "botol" (1b-E).
+    const lem = await asOwner(request(app).post('/api/v1/products')).send({
+      name: 'Air Mineral Le Minerale 600ml', unit: 'botol', sell_price: 4000, buy_price: 3000, initial_stock: 50,
+    });
+    const res = await upload('unit_mismatch');
+    expect(res.status).toBe(201);
+    const item = res.body.data.items[0];
+    expect(item.issues).toContain('UNIT_MISMATCH');
+    expect(item.product_id).toBe(lem.body.data.id); // nama cocok, satuan beda
+    // Quantity TIDAK dikonversi otomatis (tetap angka struk, bukan DUS->botol).
+    expect(item.quantity).toBe(2);
+    expect(res.body.data.status).toBe('needs_review');
+    const before = (await q('SELECT stock FROM products WHERE id = $1', [lem.body.data.id])).rows[0].stock;
+
+    // Penjaga mengisi jumlah dalam satuan barang (mis. 2 DUS = 48 botol) -> eksplisit.
+    const patch = await asKeeper(
+      request(app).patch(`/api/v1/receipts/${res.body.data.id}/items/${item.id}`)
+    ).send({ quantity: 48 });
+    expect(patch.status).toBe(200);
+    // Stok baru bertambah setelah confirm (belum di sini).
+    expect((await q('SELECT stock FROM products WHERE id = $1', [lem.body.data.id])).rows[0].stock).toBe(before);
   });
 
   // ---------------------------------------------------------------- DoD

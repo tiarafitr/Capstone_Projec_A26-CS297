@@ -4,7 +4,7 @@ import { query, withTransaction } from '../db.js';
 import { Errors } from '../lib/errors.js';
 import { businessDate } from '../lib/time.js';
 import { config } from '../config.js';
-import { callAi } from '../lib/ai.js';
+import { callAi, buildCatalog } from '../lib/ai.js';
 import { validateAiResponse } from '../lib/aiResponseSchema.js';
 import { matchItem, ISSUES } from '../lib/matcher.js';
 import { normalizeName } from '../lib/normalize.js';
@@ -37,9 +37,12 @@ function buildFingerprint(ai, items) {
   return `date:${ai.receipt_date || ''}|items:${parts}`;
 }
 
-function qualityFlagsFromItems(items) {
-  // Tidak ada info foto buram/terpotong dari mock; AI dapat mengirim quality_flags.
-  return [];
+function qualityFlagsFromAI(ai) {
+  const flags = [];
+  const q = (ai && ai.quality) || {};
+  if (q.is_blurry === true) flags.push('is_blurry');
+  if (q.is_cropped === true) flags.push('is_cropped');
+  return flags;
 }
 
 /**
@@ -74,12 +77,17 @@ export async function createScan({ file, actor, scenario, acknowledgeDuplicate }
     });
   }
 
-  // 3) Panggil AI DI LUAR transaksi DB.
+  // 3) Panggil AI DI LUAR transaksi DB. Katalog (barang aktif + alias) untuk
+  //    jalur http dibangun lebih dulu lewat pool.
   let aiRaw = null;
   let aiError = null;
   const startedAt = Date.now();
   try {
-    aiRaw = await callAi({ imageBuffer: fs.readFileSync(file.path), imageMime: file.mimetype, scenario });
+    let catalog = [];
+    if (config.ai.provider === 'http') {
+      catalog = await buildCatalog({ query });
+    }
+    aiRaw = await callAi({ imageBuffer: fs.readFileSync(file.path), imageMime: file.mimetype, scenario, catalog });
   } catch (err) {
     aiError = err;
   }
@@ -164,18 +172,18 @@ export async function createScan({ file, actor, scenario, acknowledgeDuplicate }
     const suspectedDuplicate = dupContent.rows.length > 0;
     const duplicateOf = suspectedDuplicate ? dupContent.rows[0].id : null;
 
-    // Semua baris cocok otomatis?
+    // Semua baris cocok otomatis? Tidak boleh ADA issue sama sekali
+    // (termasuk NAME_UNREADABLE, QUANTITY_UNREADABLE, UNIT_MISMATCH, dst.)
+    // dan quantity harus terisi.
     const allAuto = matched.every(
       (m) =>
         m.matched.product_id &&
-        !m.matched.issues.includes(ISSUES.NO_MATCH) &&
-        !m.matched.issues.includes(ISSUES.AMBIGUOUS_MATCH) &&
-        !m.matched.issues.includes(ISSUES.PRODUCT_INACTIVE) &&
-        m.matched.quantity &&
+        m.matched.issues.length === 0 &&
+        m.matched.quantity !== null &&
         (m.matched.match_method !== 'similarity' || m.matched.match_score >= 0.86)
     );
 
-    const qualityFlags = qualityFlagsFromItems(validated.items);
+    const qualityFlags = qualityFlagsFromAI(validated);
     const photoOk = qualityFlags.length === 0;
 
     // Keputusan.

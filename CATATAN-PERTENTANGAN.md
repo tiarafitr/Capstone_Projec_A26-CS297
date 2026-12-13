@@ -36,7 +36,7 @@ Berikut semua pertentangan yang ditemukan. Kolom "Tindakan" = apa yang dilakukan
 ## P-05 · Figma tidak terbaca sebagai teks
 - **Keadaan:** `https://www.figma.com/proto/kn1sSAIYIfNXrlL1q3tts4/...` adalah prototipe interaktif; tidak bisa dibaca sebagai teks oleh tooling saya (butuh JS/auth). Kosong saat di-fetch.
 - **Tindakan:** daftar layar diambil dari **daftar LAYAR FRONTEND pada instruksi** (yang tegas menyebut setiap rute). Tata letak mengikuti prinsip mobile-first; verifikasi visual terhadap Figma **belum dilakukan** dan akan dicatat di Fase 7. Tidak ada klaim bahwa tampilan = Figma sampai dicek manual.
-- **Status (diperbarui Fase 1b, 1b-D):** **TETAP TERBUKA.** Tim akan mengirim ekspor PNG tiap layar. Sampai ekspor masuk, komponen frontend **tidak ditulis** dan daftar layar **tidak dianggap final**.
+- **Status (diperbarui 1b-D / perubahan scope):** **DITUTUP** — alasan "di luar scope backend". Pekerjaan berhenti di backend; frontend dikerjakan tim lain (lihat KEPUTUSAN K-41).
 
 ## P-06 · "93 test"
 - **Bertentangan:** RANCANGAN-BACKEND §6 menyebut "93 test otomatis".
@@ -44,3 +44,9 @@ Berikut semua pertentangan yang ditemukan. Kolom "Tindakan" = apa yang dilakukan
 
 ## P-07 · `SELL_BELOW_BUY` tetap tersimpan + peringatan
 - **Catatan (bukan pertentangan):** API.md `POST /products` mengembalikan `meta.warnings` berisi `SELL_BELOW_BUY` saat harga jual < harga beli. RANCANGAN-BACKEND §3B menyebut "tetap tersimpan tetapi mengembalikan peringatan". Konsisten → diterapkan sebagai warning, bukan penolakan.
+
+## P-08 · Jalur http AI sempat mengirim JSON + base64 (DIPERBAIKI, 5a-1)
+- **Alasan teknis kenapa base64 sempat dipilih:** pilihan cepat saat implementasi agar tidak perlu menyusun multipart manual di Node; jaminan `fetch`+`FormData` belum dipakai sehingga base64 dalam JSON terasa "lebih sederhana" untuk server tiruan. Ini keliru: KONTRAK-AI.md §Request mewajibkan `multipart/form-data` dengan field **`image`** (berkas) dan **`catalog`** (JSON string barang aktif + aliases), serta header **`X-API-Key`** (bukan `Authorization: Bearer`).
+- **Dampak bila dibiarkan:** layanan AE dibangun terhadap bentuk multipart; menerima JSON `image_base64` akan ditolak saat integrasi nyata, dan gejalanya menyesatkan ("AI rusak").
+- **Tindakan:** `aiClient` (lib/ai.js) kini memakai `FormData` → multipart dengan field `image` + `catalog` (17 barang aktif: id/code/name/unit/aliases), `X-API-Key` hanya bila `AI_SERVICE_API_KEY` terisi. Uji server tiruan meng-ASSERT isi permintaan (content-type multipart, byte gambar, catalog JSON 17 barang & kunci, ada/tidaknya X-API-Key), bukan sekadar status 200.
+- **Catatan agar tidak terulang:** respons AI yang divalidasi tetap JSON (kontrak respons), tetapi **request** wajib multipart. Jangan menaruh gambar di body JSON.

@@ -109,6 +109,18 @@ describe('matcher.js', () => {
     expect(r.issues).toContain(ISSUES.UNIT_MISMATCH);
   });
 
+  it('raw_name null -> NAME_UNREADABLE (tidak ditebak)', () => {
+    const r = matchItem({ raw_name: null, raw_quantity: '2', raw_unit: 'kg' }, PRODUCTS);
+    expect(r.issues).toContain(ISSUES.NAME_UNREADABLE);
+    expect(r.product_id).toBe(null);
+  });
+
+  it('raw_quantity null -> QUANTITY_UNREADABLE (tidak ditebak)', () => {
+    const r = matchItem({ raw_name: 'Gula Pasir Putih', raw_quantity: null, raw_unit: 'kg' }, PRODUCTS);
+    expect(r.issues).toContain(ISSUES.QUANTITY_UNREADABLE);
+    expect(r.quantity).toBe(null);
+  });
+
   it('nameSimilarity: identik=1, beda jauh rendah', () => {
     expect(nameSimilarity('Indomie Goreng Original', 'indomie goreng original')).toBe(1);
     expect(nameSimilarity('Gula Pasir Putih', 'Zat Kimia')).toBeLessThan(0.5);

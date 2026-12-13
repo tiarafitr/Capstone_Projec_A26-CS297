@@ -55,8 +55,8 @@ function normalMock(scenario) {
       // Melanggar skema: items bukan array (dan status item salah tipe).
       return { status: 'ok', items: { nope: true } };
     case 'invalid_item':
-      // Melanggar skema: item tanpa raw_name.
-      return { status: 'ok', items: [{ raw_quantity: '1' }] };
+      // Melanggar skema: raw_name bertipe salah (angka, bukan string/null).
+      return { status: 'ok', items: [{ raw_name: 12345, raw_quantity: '1' }] };
     case 'extra_fields':
       // Field tak dikenal: HARUS diabaikan, bukan ditolak.
       return {
@@ -93,13 +93,18 @@ function timeout(ms, signal) {
  * Melempar error ber-kode:
  *   AI_TIMEOUT      bila melewati AI_TIMEOUT_MS
  *   AI_UNAVAILABLE  bila layanan tak terjangkau / HTTP non-2xx
+ *
+ * @param {object} p
+ * @param {Buffer} p.imageBuffer
+ * @param {string} p.imageMime
+ * @param {string} [p.scenario]  (mock saja)
+ * @param {Array}  [p.catalog]   barang aktif untuk jalur http
  */
-export async function callAi({ imageBuffer, imageMime, scenario }) {
+export async function callAi({ imageBuffer, imageMime, scenario, catalog = [] }) {
   aiStats.callCount += 1;
   const provider = config.ai.provider;
 
   if (provider === 'mock') {
-    // Skenario mock dipilih dari param eksplisit (query) atau config.
     const sc = scenario || config.ai.mockScenario;
     if (sc === 'timeout') {
       const err = new Error('AI timeout');
@@ -114,6 +119,32 @@ export async function callAi({ imageBuffer, imageMime, scenario }) {
     if (sc === 'invalid') return normalMock('invalid');
     if (sc === 'invalid_item') return normalMock('invalid_item');
     if (sc === 'extra_fields') return normalMock('extra_fields');
+    if (sc === 'quality_blurry') return { ...normalMock('clean'), quality: { is_blurry: true, is_cropped: false } };
+    if (sc === 'quality_cropped') return { ...normalMock('clean'), quality: { is_blurry: false, is_cropped: true } };
+    if (sc === 'null_name') {
+      return {
+        status: 'ok',
+        supplier_name: 'PT Sumber Rejeki',
+        receipt_number: 'INV-NULL-001',
+        receipt_date: '2026-11-15',
+        items: [
+          { raw_name: null, raw_quantity: '5', raw_unit: 'kg', match_confidence: 0.99 },
+          { raw_name: 'Gula Pasir Putih', raw_quantity: null, raw_unit: 'kg', match_confidence: 0.99 },
+        ],
+      };
+    }
+    if (sc === 'unit_mismatch') {
+      return {
+        status: 'ok',
+        supplier_name: 'PT Sumber Rejeki',
+        receipt_number: 'INV-UNIT-001',
+        receipt_date: '2026-11-15',
+        items: [
+          // Struk menulis "DUS" untuk Le Minerale (satuan barang: botol).
+          { raw_name: 'Le Minerale 600ml', raw_quantity: '2', raw_unit: 'DUS', match_confidence: 0.99 },
+        ],
+      };
+    }
     return normalMock(sc);
   }
 
@@ -123,18 +154,21 @@ export async function callAi({ imageBuffer, imageMime, scenario }) {
       err.code = 'AI_UNAVAILABLE';
       throw err;
     }
+    // KONTRAK-AI.md §Request: multipart/form-data; field `image` = berkas foto,
+    // field `catalog` = string JSON barang aktif. Header X-API-Key hanya bila diisi.
+    const form = new FormData();
+    const filename = imageMime === 'image/png' ? 'struk.png' : imageMime === 'image/webp' ? 'struk.webp' : 'struk.jpg';
+    form.append('image', new Blob([imageBuffer], { type: imageMime }), filename);
+    form.append('catalog', JSON.stringify(catalog));
+
+    const headers = {};
+    if (config.ai.serviceApiKey) headers['X-API-Key'] = config.ai.serviceApiKey;
+
     const controller = new AbortController();
-    const body = JSON.stringify({
-      image_base64: Buffer.from(imageBuffer).toString('base64'),
-      image_mime: imageMime,
-    });
     const fetchPromise = fetch(config.ai.serviceUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(config.ai.serviceApiKey ? { Authorization: `Bearer ${config.ai.serviceApiKey}` } : {}),
-      },
-      body,
+      headers,
+      body: form,
       signal: controller.signal,
     }).then(async (res) => {
       if (!res.ok) {
@@ -153,7 +187,6 @@ export async function callAi({ imageBuffer, imageMime, scenario }) {
     } catch (err) {
       if (err.code === 'AI_TIMEOUT') controller.abort();
       if (err.code === 'AI_TIMEOUT' || err.code === 'AI_UNAVAILABLE') throw err;
-      // fetch error jaringan / JSON rusak -> unavailable.
       const e = new Error(`AI gagal: ${err.message}`);
       e.code = 'AI_UNAVAILABLE';
       throw e;
@@ -163,4 +196,22 @@ export async function callAi({ imageBuffer, imageMime, scenario }) {
   const err = new Error(`AI_PROVIDER tidak dikenal: ${provider}`);
   err.code = 'AI_UNAVAILABLE';
   throw err;
+}
+
+/**
+ * Bangun katalog untuk jalur http: barang AKTIF dengan id, code, name, unit,
+ * dan aliases (dari product_aliases). Ini yang memungkinkan AI memberi petunjuk
+ * product_id yang berguna.
+ */
+export async function buildCatalog(client) {
+  const { rows } = await client.query(
+    `SELECT p.id, p.code, p.name, p.unit,
+            COALESCE(array_agg(a.alias) FILTER (WHERE a.alias IS NOT NULL), '{}') AS aliases
+       FROM products p
+       LEFT JOIN product_aliases a ON a.product_id = p.id
+      WHERE p.is_active
+      GROUP BY p.id, p.code, p.name, p.unit
+      ORDER BY p.name`
+  );
+  return rows.map((r) => ({ id: r.id, code: r.code, name: r.name, unit: r.unit, aliases: r.aliases }));
 }

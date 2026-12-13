@@ -84,3 +84,8 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-48** Alias dipelajari saat confirm (raw_name→product_id di `product_aliases`); pindai berikutnya match_method='alias'. UNIT_MISMATCH tetap dilaporkan bila satuan struk beda (data nyata), tanpa menghalangi pemetaan alamat alias.
 - **K-49** Duplikat isi (content_fingerprint) ditahan di needs_review; penjaga approve → 403; pemilik perlu acknowledge_duplicate:true.
 - **K-50** `ai_raw` & `ai_duration_ms` selalu tersimpan; untuk timeout/unavailable `ai_raw` boleh null (AI tak menjawab) tapi `ai_duration_ms` tetap ada.
+
+## Fase 5a (perbaikan + klarifikasi)
+- **K-51 (5a-1)** Jalur http AI memakai `multipart/form-data` field `image` (berkas) + `catalog` (JSON string barang aktif: id/code/name/unit/aliases), header `X-API-Key` hanya bila `AI_SERVICE_API_KEY` terisi. Uji meng-assert isi permintaan terhadap server tiruan. Alasan base64 sempat dipilih dicatat di CATATAN P-08.
+- **K-52 (5a-2)** `quality.is_blurry`/`is_cropped` true → `needs_review` + `auto_applied:false` meski semua matched & tak diduga ganda; flag masuk `quality_flags` di respons.
+- **K-53 (5a-3)** `NAME_UNREADABLE`/`QUANTITY_UNREADABLE` saat AI kirim null (jangan ditebak); `raw_name:null` sah (bukan invalid response), tipe salah tetap invalid. `UNIT_MISMATCH` (mis. DUS vs botol) → produk terpetakan tapi quantity TIDAK dikonversi otomatis.

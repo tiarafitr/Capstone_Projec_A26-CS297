@@ -46,6 +46,13 @@ export function validateAiResponse(raw) {
   }
   out.error_code = typeof raw.error_code === 'string' ? raw.error_code : null;
 
+  // quality: { is_blurry?, is_cropped? } — opsional, abaikan bila tak ada.
+  const q = isPlainObject(raw.quality) ? raw.quality : {};
+  out.quality = {
+    is_blurry: q.is_blurry === true,
+    is_cropped: q.is_cropped === true,
+  };
+
   if (raw.status === 'failed') {
     out.items = [];
     return { ok: true, value: out };
@@ -59,12 +66,15 @@ export function validateAiResponse(raw) {
   for (let i = 0; i < raw.items.length; i++) {
     const it = raw.items[i];
     if (!isPlainObject(it)) return { ok: false, reason: `items[${i}] bukan objek` };
-    if (typeof it.raw_name !== 'string') {
-      return { ok: false, reason: `items[${i}].raw_name harus string` };
+    // raw_name/raw_quantity boleh null (kontrak: "jangan ditebak"). Null BUKAN
+    // invalid response; baris akan ditandai NAME_UNREADABLE/QUANTITY_UNREADABLE.
+    // Bila ada, harus string/angka yang wajar.
+    if (it.raw_name !== null && it.raw_name !== undefined && typeof it.raw_name !== 'string') {
+      return { ok: false, reason: `items[${i}].raw_name harus string atau null` };
     }
     // Field dipakai matcher; tipe salah -> invalid response.
     const item = {
-      raw_name: it.raw_name,
+      raw_name: typeof it.raw_name === 'string' ? it.raw_name : null,
       raw_quantity: it.raw_quantity ?? null,
       raw_unit: typeof it.raw_unit === 'string' ? it.raw_unit : null,
       product_id: typeof it.product_id === 'string' ? it.product_id : null,
