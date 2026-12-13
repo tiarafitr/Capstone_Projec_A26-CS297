@@ -117,7 +117,13 @@ export async function createProduct(body, actorId) {
       code = rows[0].code;
     }
 
+    // Semua penulisan (produk + movement initial_stock) tetap di transaksi yang
+    // SAMA → atomik. Unique violation ditangani SAVEPOINT agar transaksi tidak
+    // ditinggalkan/di-abort. Deteksi duplikat bersandar pada UNIQUE INDEX
+    // (products_active_name_unit_uq / products_code_key), BUKAN pre-check SELECT,
+    // sehingga dua request bersamaan tetap ditolak DB (salah satu).
     let productId;
+    await client.query('SAVEPOINT before_insert_product');
     try {
       const { rows } = await client.query(
         `INSERT INTO products (code, name, unit, category_id, buy_price, sell_price, min_stock, stock)
@@ -126,27 +132,30 @@ export async function createProduct(body, actorId) {
         [code, input.name, input.unit, categoryId, input.buy_price, input.sell_price, input.min_stock]
       );
       productId = rows[0].id;
+      await client.query('RELEASE SAVEPOINT before_insert_product');
     } catch (err) {
-      if (err.code === '23505') {
-        // Duplikat aktif (name_key, unit_key) ATAU kode bentrok.
-        // CATATAN: transaksi sudah ABORT setelah error; query lanjutan WAJIB
-        // memakai pool (autocommit), bukan client yang abort.
-        if (err.constraint === 'products_active_name_unit_uq') {
-          const existing = await query(
-            `SELECT id, code, name, unit FROM products
-              WHERE is_active AND name_key = normalize_name_key($1::text)
-                AND unit_key = normalize_name_key($2::text) LIMIT 1`,
-            [input.name, input.unit]
-          );
-          throw Errors.conflict(
-            'DUPLICATE_PRODUCT',
-            'Barang dengan nama dan satuan yang sama sudah ada.',
-            { existing: existing.rows[0] || null }
-          );
-        }
-        throw Errors.conflict('DUPLICATE_CODE', 'Kode barang sudah dipakai.', { code });
+      if (err.code !== '23505') throw err;
+      // Kembalikan transaksi ke keadaan valid lalu batalkan insert (tanpa
+      // meninggalkan transaksi).
+      await client.query('ROLLBACK TO SAVEPOINT before_insert_product');
+      await client.query('RELEASE SAVEPOINT before_insert_product');
+
+      // HANYA pembacaan data existing untuk details yang memakai pool (read-only).
+      // Penulisan tidak pernah keluar dari transaksi.
+      if (err.constraint === 'products_active_name_unit_uq') {
+        const existing = await query(
+          `SELECT id, code, name, unit FROM products
+            WHERE is_active AND name_key = normalize_name_key($1::text)
+              AND unit_key = normalize_name_key($2::text) LIMIT 1`,
+          [input.name, input.unit]
+        );
+        throw Errors.conflict(
+          'DUPLICATE_PRODUCT',
+          'Barang dengan nama dan satuan yang sama sudah ada.',
+          { existing: existing.rows[0] || null }
+        );
       }
-      throw err;
+      throw Errors.conflict('DUPLICATE_CODE', 'Kode barang sudah dipakai.', { code });
     }
 
     // Stok awal sebagai pergerakan (bukan menulis products.stock).
@@ -179,11 +188,17 @@ async function getProductTx(client, id) {
  * Perubahan nama+satuan yang menabrak barang aktif lain -> DUPLICATE_PRODUCT.
  */
 export async function updateProduct(id, body) {
+  // API.md: "Mengirim stock ditolak (400)" — satu-satunya kode 400 di kontrak
+  // adalah VALIDATION_ERROR dengan details = [{ in, field, message }].
+  // Frontend menampilkan error 400 di bawah field memakai details[].field.
   if (Object.prototype.hasOwnProperty.call(body, 'stock')) {
-    throw Errors.validation(
-      'Stok tidak boleh diubah lewat PATCH. Gunakan stok masuk/adjustment.',
-      { field: 'stock', code: 'STOCK_EDIT_FORBIDDEN' }
-    );
+    throw Errors.validation('Permintaan tidak valid.', [
+      {
+        in: 'body',
+        field: 'stock',
+        message: 'Stok tidak bisa diubah dari sini. Gunakan stok masuk atau koreksi stok.',
+      },
+    ]);
   }
 
   return withTransaction(async (client) => {
@@ -235,13 +250,17 @@ export async function updateProduct(id, body) {
     }
 
     params.push(id);
+    await client.query('SAVEPOINT before_update_product');
     try {
       await client.query(`UPDATE products SET ${fields.join(', ')} WHERE id = $${i}`, params);
+      await client.query('RELEASE SAVEPOINT before_update_product');
     } catch (err) {
       if (err.code === '23505' && err.constraint === 'products_active_name_unit_uq') {
+        await client.query('ROLLBACK TO SAVEPOINT before_update_product');
+        await client.query('RELEASE SAVEPOINT before_update_product');
         const nameKey = normalizeName(body.name ?? current.name);
         const unitKey = normalizeName(body.unit ?? current.unit);
-        // Transaksi sudah abort; pakai pool (autocommit) untuk lookup.
+        // Pembacaan lookup via pool (read-only); transaksi dikembalikan via savepoint.
         const dup = await query(
           `SELECT id, code, name, unit FROM products
             WHERE is_active AND name_key = $1::text AND unit_key = $2::text AND id <> $3 LIMIT 1`,

@@ -49,9 +49,9 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 
 ## Fase 3 (barang, kategori, stok)
 - **K-26** `normalizeName` di JS dibuat **identik** dengan `normalize_name_key()` di DB (pola ASCII `[^a-z0-9]+`), agar pesan "duplikat" di aplikasi konsisten dengan unique index `(name_key, unit_key)`. Terbukti lewat uji banding JS vs SQL.
-- **K-27** Duplikat & kode bentrok dibedakan: `DUPLICATE_PRODUCT` (dengan `details.existing`) vs `DUPLICATE_CODE`. Lookup `existing` setelah unique violation memakai **pool autocommit** (transaksi sudah ABORT setelah error; query di client akan 500).
+- **K-27 (DIKOREKSI 3a-2)** Duplikat & kode bentrok dibedakan: `DUPLICATE_PRODUCT` (dengan `details.existing`) vs `DUPLICATE_CODE`. Unique violation ditangani **SAVEPOINT** di dalam transaksi (ROLLBACK TO SAVEPOINT lalu RELEASE); transaksi tidak ditinggalkan. Hanya **pembacaan** `existing` (read-only) yang memakai pool. INSERT produk + movement `initial_stock` tetap satu transaksi = atomik (3a-2a).
 - **K-28** Filter `buy_price`: penjaga **tidak pernah** menerima `buy_price` di respons produk (termasuk `GET /products/:id`).
 - **K-29** `DELETE /products/:id` = nonaktifkan (`is_active=false`), idempoten; riwayat `stock_movements` utuh.
 - **K-30** `POST /stock/in` idempotensi lewat `request_id` (dicek di awal transaksi: bila ada movement dengan request_id itu → kembalikan batch lama, `replayed=true`, tanpa menambah stok). Satu movement per produk per batch (`batch_id` acak, `unique(batch_id, product_id)`), kuantitas baris produk sama digabung.
-- **K-31** `PATCH /products` dengan `stock` → `400` `details.code=STOCK_EDIT_FORBIDDEN` (bukan diam-diam diabaikan), selaras aturan stok-lewat-buku-besar.
+- **K-31 (DIKOREKSI 3a-1)** `PATCH /products` dengan `stock` → `400 VALIDATION_ERROR` dengan `details:[{in:'body',field:'stock',message}]` (kontrak API.md; frontend memakai `details[]` untuk error per-field). Respons tidak memakai kode karangan. Trigger DB `STOCK_DIRECT_WRITE_FORBIDDEN` tetap sebagai pengaman lapis database.
 - **K-32** `GET /stock` urutan status dipaksakan di SQL (`CASE` Habis/Menipis/Tersedia) lalu `name_key`, agar stabil & deterministik.

@@ -142,15 +142,40 @@ describe('Fase 3 · Barang, kategori, stok', () => {
     expect(res.body.data.sell_price).toBe(800); // tersimpan
   });
 
-  it('PATCH /products/:id yang mengirim stock ditolak 400 (STOCK_EDIT_FORBIDDEN)', async () => {
+  it('PATCH /products/:id yang mengirim stock ditolak 400 VALIDATION_ERROR (details[{in,field,message}])', async () => {
     const created = await createProduct({ name: 'Barang A', unit: 'pcs', sell_price: 1000 });
     const res = await asOwner(request(app).patch(`/api/v1/products/${created.body.data.id}`)).send({
       stock: 999,
     });
     expect(res.status).toBe(400);
-    expect(res.body.error.details.code).toBe('STOCK_EDIT_FORBIDDEN');
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(res.body.error.details)).toBe(true);
+    expect(res.body.error.details[0]).toMatchObject({ in: 'body', field: 'stock' });
+    expect(res.body.error.details[0].message).toBeTruthy();
     const after = await q('SELECT stock FROM products WHERE id = $1', [created.body.data.id]);
     expect(after.rows[0].stock).toBe(0);
+  });
+
+  it('POST /products KONKUREN (nama+satuan sama, dua request bersamaan) → tepat satu 201, satu 409 DUPLICATE_PRODUCT, tidak ada 500', async () => {
+    const body = { name: 'Barang Balapan', unit: 'pcs', sell_price: 1000, initial_stock: 5 };
+    const [a, b] = await Promise.all([
+      asOwner(request(app).post('/api/v1/products')).send(body),
+      asOwner(request(app).post('/api/v1/products')).send(body),
+    ]);
+    const statuses = [a.status, b.status].sort();
+    expect(statuses).toEqual([201, 409]);
+    expect([a.status, b.status]).not.toContain(500);
+
+    const dupRes = a.status === 409 ? a : b;
+    expect(dupRes.body.error.code).toBe('DUPLICATE_PRODUCT');
+
+    // Tepat satu baris tersimpan, dan ledger konsisten (initial_stock sekali).
+    const { rows } = await q(
+      "SELECT count(*)::int n FROM products WHERE name_key = 'barang balapan'"
+    );
+    expect(rows[0].n).toBe(1);
+    const mismatch = await q('SELECT * FROM v_stock_mismatch');
+    expect(mismatch.rows).toEqual([]);
   });
 
   it('DELETE = nonaktifkan: riwayat utuh, hilang dari kasir & pencocokan struk', async () => {
