@@ -96,3 +96,7 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-56** payment_methods/by_payment_method selalu cash/qris/dana walau 0. top_products.has_data=false bila kosong.
 - **K-57** /reports maks 366 hari inklusif; format salah -> 400 VALIDATION_ERROR; penjaga -> 403.
 - **K-58** Dashboard penjaga tanpa gross_profit & tanpa data kasir lain (diuji lewat string output).
+
+## Fase 6a (perbaikan + penguatan uji)
+- **K-59 (6a-1)** API.md §F memakai SATU kode untuk ketiga kasus periode -> 400 INVALID_PERIOD (format salah, from>to, >366 hari). Sebelumnya keliru 400 VALIDATION_ERROR / 422 INVALID_PERIOD; 422 INVALID_PERIOD tidak ada di tabel 422 API.md. Usulan alternatif (format salah = VALIDATION_ERROR) TIDAK diterapkan sepihak.
+- **K-60 (6a-2)** Uji "penjaga tanpa gross_profit/buy_price/data kasir lain" memakai penelusuran rekursif kunci pada JSON, bukan cek string.

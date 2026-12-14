@@ -7,13 +7,13 @@ Verifikasi pada PostgreSQL asli. Uji: `test/e-dashboard-reports.test.js` (**12 l
 
 ## GET /dashboard (dua bentuk per peran)
 - **Pemilik**: `role, date, timezone, sales_today{total_sales, transaction_count, items_sold, gross_profit, average_per_transaction}, payment_methods (cash/qris/dana SELALU muncul walau 0), stock{total_products, available, low_stock, out_of_stock, low_stock_items, out_of_stock_items}, top_products{has_data (false bila kosong), items (5)}, sales_by_hour, receipt_scans_needing_review`.
-- **Penjaga**: `role, date, timezone, my_sales_today{total_sales, transaction_count, items_sold}, my_pending_sales, receipt_scans_needing_review` — **tanpa `gross_profit` dan tanpa data kasir lain** (diuji: output tidak memuat `gross_profit`, hanya transaksi miliknya).
+- **Penjaga**: `role, date, timezone, my_sales_today{total_sales, transaction_count, items_sold}, my_pending_sales, receipt_scans_needing_review` — **tanpa `gross_profit` dan tanpa data kasir lain**. Diuji **struktural**: JSON respons di-parse lalu ditelusuri **rekursif** — kunci `gross_profit`/`cashier_id` **tidak ada di objek mana pun** (bukan cek string). Pemeriksaan rekursif yang sama dipakai untuk `buy_price` pada `GET /products` (penjaga tidak ada; pemilik ada).
 
 ## GET /reports/sales (hanya pemilik; penjaga → 403)
 - `date` ATAU `from+to` (maks 366 hari); tanpa parameter = hari ini.
 - Isi: `period, summary{total_sales, transaction_count, items_sold, gross_profit, average_per_transaction}, by_payment_method (ketiganya selalu muncul), by_product, by_date, not_counted{pending_count, cancelled_count}`.
-- `400 VALIDATION_ERROR` untuk format tanggal salah. `422 INVALID_PERIOD` untuk `from > to` atau periode > 366 hari.
-- **Batas**: tepat **366 hari lolos**, **367 hari** → `422 INVALID_PERIOD`.
+- **`400 INVALID_PERIOD` untuk KETIGA kasus** (API.md §F): format tanggal salah, `from > to`, dan periode > 366 hari. Diuji dengan assert status **dan** code eksplisit per kasus.
+- **Batas**: tepat **366 hari lolos** (200), **367 hari** → `400 INVALID_PERIOD`.
 
 ## Aturan lain yang diuji
 - Ubah harga produk setelah transaksi → angka laporan lama **tidak bergerak** (snapshot).

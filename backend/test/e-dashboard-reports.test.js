@@ -15,6 +15,16 @@ let keeperId;
 const asOwner = (r) => r.set('Authorization', `Bearer ${ownerToken}`);
 const asKeeper = (r) => r.set('Authorization', `Bearer ${keeperToken}`);
 
+// Telusuri rekursif: apakah `key` muncul sebagai PROPERTI di objek mana pun.
+function hasKeyDeep(value, key) {
+  if (Array.isArray(value)) return value.some((v) => hasKeyDeep(v, key));
+  if (value && typeof value === 'object') {
+    if (Object.prototype.hasOwnProperty.call(value, key)) return true;
+    return Object.values(value).some((v) => hasKeyDeep(v, key));
+  }
+  return false;
+}
+
 async function createProduct(body) {
   return (await asOwner(request(app).post('/api/v1/products')).send(body)).body.data;
 }
@@ -79,8 +89,20 @@ describe('Fase 6 · Dashboard & laporan', () => {
     expect(d.my_sales_today.total_sales).toBe(4000); // 2×2000, hanya milik penjaga
     expect(d.my_sales_today.transaction_count).toBe(1);
     expect(d.my_pending_sales).toBe(0);
-    expect('gross_profit' in d.my_sales_today).toBe(false);
-    expect(JSON.stringify(d)).not.toContain('gross_profit');
+    // Pemeriksaan STRUKTURAL: kunci gross_profit TIDAK ADA di objek mana pun.
+    expect(hasKeyDeep(res.body, 'gross_profit')).toBe(false);
+    // Tidak ada data kasir lain: field yang mungkin menunjuk kasir lain tidak ada.
+    expect(hasKeyDeep(res.body, 'cashier_id')).toBe(false);
+  });
+
+  it('STRUKTURAL: penjaga GET /products tanpa kunci buy_price di objek mana pun', async () => {
+    await createProduct({ name: 'BuyPrice Guard', unit: 'pcs', sell_price: 5000, buy_price: 3000, initial_stock: 5 });
+    const res = await asKeeper(request(app).get('/api/v1/products'));
+    expect(res.status).toBe(200);
+    expect(hasKeyDeep(res.body, 'buy_price')).toBe(false);
+    // Pemilik HARUS menerima buy_price (kontrol).
+    const ownerRes = await asOwner(request(app).get('/api/v1/products'));
+    expect(hasKeyDeep(ownerRes.body, 'buy_price')).toBe(true);
   });
 
   it('KECOCOKAN: dashboard vs laporan untuk tanggal sama IDENTIK (total_sales, transaction_count, items_sold, gross_profit)', async () => {
@@ -162,17 +184,20 @@ describe('Fase 6 · Dashboard & laporan', () => {
     expect(range.period).toEqual({ from: today, to: today });
   });
 
-  it('INVALID_PERIOD: format salah, from>to, periode terlalu panjang', async () => {
+  it('INVALID_PERIOD: format salah, from>to, periode terlalu panjang — SEMUA 400 INVALID_PERIOD', async () => {
+    // 1) format tanggal salah
     const badFmt = await asOwner(request(app).get('/api/v1/reports/sales?date=15-11-2026'));
     expect(badFmt.status).toBe(400);
-    expect(badFmt.body.error.code).toBe('VALIDATION_ERROR');
+    expect(badFmt.body.error.code).toBe('INVALID_PERIOD');
 
+    // 2) from > to
     const badRange = await asOwner(request(app).get('/api/v1/reports/sales?from=2026-11-15&to=2026-11-01'));
-    expect(badRange.status).toBe(422);
+    expect(badRange.status).toBe(400);
     expect(badRange.body.error.code).toBe('INVALID_PERIOD');
 
-    const tooLong = await asOwner(request(app).get('/api/v1/reports/sales?from=2025-01-01&to=2026-01-05')); // > 366
-    expect(tooLong.status).toBe(422);
+    // 3) periode > 366 hari
+    const tooLong = await asOwner(request(app).get('/api/v1/reports/sales?from=2025-01-01&to=2026-01-05'));
+    expect(tooLong.status).toBe(400);
     expect(tooLong.body.error.code).toBe('INVALID_PERIOD');
   });
 
@@ -184,7 +209,7 @@ describe('Fase 6 · Dashboard & laporan', () => {
 
     // 2025-01-01 .. 2026-01-02 inklusif = 367 hari.
     const over = await asOwner(request(app).get('/api/v1/reports/sales?from=2025-01-01&to=2026-01-02'));
-    expect(over.status).toBe(422);
+    expect(over.status).toBe(400);
     expect(over.body.error.code).toBe('INVALID_PERIOD');
   });
 

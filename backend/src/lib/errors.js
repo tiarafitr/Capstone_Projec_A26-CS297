@@ -44,4 +44,7 @@ export const Errors = {
   tooLarge: (code, message) => new AppError(code, message, { status: 413 }),
   unsupportedImage: () =>
     new AppError('UNSUPPORTED_IMAGE', 'Format gambar harus JPEG, PNG, atau WebP.', { status: 415 }),
+  // API.md §F: SATU kode untuk format salah, from>to, dan periode terlalu panjang.
+  invalidPeriod: (message, details) =>
+    new AppError('INVALID_PERIOD', message, { status: 400, details }),
 };

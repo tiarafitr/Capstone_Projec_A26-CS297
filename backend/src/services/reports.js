@@ -4,17 +4,18 @@ import { computeSalesReport, todayJakarta } from './analytics.js';
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 366;
 
+// API.md §F: SATU kode untuk ketiga kasus periode -> 400 INVALID_PERIOD.
+function invalidPeriod(message, details) {
+  return Errors.invalidPeriod(message, details);
+}
+
 function parseDate(s, field) {
   if (!DATE_RE.test(s)) {
-    throw Errors.validation(`Format ${field} harus YYYY-MM-DD.`, [
-      { in: 'query', field, message: 'Format tanggal salah (YYYY-MM-DD).' },
-    ]);
+    throw invalidPeriod(`Format ${field} harus YYYY-MM-DD.`, { field, reason: 'bad_format' });
   }
   const d = new Date(`${s}T00:00:00Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s) {
-    throw Errors.validation(`Tanggal ${field} tidak valid.`, [
-      { in: 'query', field, message: 'Tanggal tidak valid.' },
-    ]);
+    throw invalidPeriod(`Tanggal ${field} tidak valid.`, { field, reason: 'invalid_date' });
   }
   return d;
 }
@@ -33,29 +34,23 @@ export async function getSalesReport({ date, from, to }) {
 
   if (date !== undefined) {
     if (from !== undefined || to !== undefined) {
-      throw Errors.validation('Gunakan date ATAU from+to, bukan keduanya.', [
-        { in: 'query', field: 'date', message: 'date tidak boleh digabung with from/to.' },
-      ]);
+      throw invalidPeriod('Gunakan date ATAU from+to, bukan keduanya.', { reason: 'date_and_range' });
     }
     const d = parseDate(date, 'date');
     startStr = endStr = date.slice(0, 10);
     void d;
   } else if (from !== undefined || to !== undefined) {
     if (from === undefined || to === undefined) {
-      throw Errors.unprocessable('INVALID_PERIOD', 'from dan to harus diisi bersamaan.', {
-        reason: 'from/to harus berpasangan',
-      });
+      throw invalidPeriod('from dan to harus diisi bersamaan.', { reason: 'incomplete_range' });
     }
     const f = parseDate(from, 'from');
     const t = parseDate(to, 'to');
     if (f.getTime() > t.getTime()) {
-      throw Errors.unprocessable('INVALID_PERIOD', 'from tidak boleh setelah to.', {
-        reason: 'from > to',
-      });
+      throw invalidPeriod('from tidak boleh setelah to.', { reason: 'from_gt_to' });
     }
     const days = daysBetween(f, t);
     if (days > MAX_DAYS) {
-      throw Errors.unprocessable('INVALID_PERIOD', `Periode melebihi ${MAX_DAYS} hari.`, {
+      throw invalidPeriod(`Periode melebihi ${MAX_DAYS} hari.`, {
         reason: 'period_too_long',
         days,
         max_days: MAX_DAYS,
