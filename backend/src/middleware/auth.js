@@ -17,8 +17,10 @@ export async function authenticate(req, _res, next) {
     let payload;
     try {
       payload = verifyToken(token);
-    } catch (_) {
-      return next(Errors.unauthorized());
+    } catch (e) {
+      // Token kedaluwarsa vs rusak/tanda tangan salah -> kode berbeda (API.md).
+      if (e && e.name === 'TokenExpiredError') return next(Errors.tokenExpired());
+      return next(Errors.invalidToken());
     }
 
     const { rows } = await query(

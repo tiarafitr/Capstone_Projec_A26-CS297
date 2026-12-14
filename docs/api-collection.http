@@ -1,0 +1,559 @@
+###
+### POS Warung Bang Jack — Koleksi Request (REST Client / VS Code "humao.rest-client")
+###
+### Cara pakai:
+###   1) Jalankan backend:  cd backend && npm run dev   (default http://localhost:4000)
+###   2) Seed database (npm run db:seed) agar akun pemilik/penjaga ada.
+###   3) Buka berkas ini di VS Code + ekstensi "REST Client".
+###   4) Klik "Send Request" pada tiap blok, URUT dari A → F.
+###
+### Catatan:
+###   - Alur di bawah memakai AI_PROVIDER=mock (default). Skenario mock dipilih
+###     lewat query ?scenario=review|clean|fail|timeout|invalid|empty|...
+###   - Respons sukses { data, meta } (meta opsional); gagal { error: { code, message, details? } }.
+###   - Contoh respons GAGAL ada di bagian "@gagal" tiap endpoint penting.
+###
+@base = http://localhost:4000/api/v1
+@ownerUser = pemilik
+@ownerPass = owner12345
+@keeperUser = penjaga
+@keeperPass = keeper12345
+@imagePath = ./contoh-struk.png
+
+### ===========================================================================
+### A. AUTENTIKASI
+### ===========================================================================
+
+### A1. Login pemilik (simpan token)
+# @name loginOwner
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "identifier": "{{ownerUser}}", "password": "{{ownerPass}}" }
+
+@ownerToken = {{loginOwner.response.body.data.token}}
+@ownerId = {{loginOwner.response.body.data.user.id}}
+
+### A1-gagal. Kredensial salah → 401 INVALID_CREDENTIALS
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "identifier": "{{ownerUser}}", "password": "salah" }
+
+### A2. Login penjaga (simpan token)
+# @name loginKeeper
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "identifier": "{{keeperUser}}", "password": "{{keeperPass}}" }
+
+@keeperToken = {{loginKeeper.response.body.data.token}}
+
+### A3. Profil saya
+GET {{base}}/auth/me
+Authorization: Bearer {{ownerToken}}
+
+### A3-gagal. Tanpa token → 401 UNAUTHORIZED
+GET {{base}}/auth/me
+
+### A3-gagal2. Token kedaluwarsa/rusak → 401 TOKEN_EXPIRED (atau UNAUTHORIZED)
+GET {{base}}/auth/me
+Authorization: Bearer token.kedaluwarsa.contoh
+
+### A4. Ubah kata sandi (opsional — biarkan komentar agar alur bisa diulang)
+# POST {{base}}/auth/change-password
+# Authorization: Bearer {{ownerToken}}
+# Content-Type: application/json
+#
+# { "current_password": "owner12345", "new_password": "ownerBaru123" }
+
+### ===========================================================================
+### B. KATEGORI & BARANG
+### ===========================================================================
+
+### B1. Daftar kategori
+GET {{base}}/categories
+Authorization: Bearer {{ownerToken}}
+
+### B2. Buat kategori
+# @name buatKategori
+POST {{base}}/categories
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "name": "Sembako" }
+
+@kategoriId = {{buatKategori.response.body.data.id}}
+
+### B2-gagal. Nama kategori duplikat → 409 DUPLICATE_CATEGORY
+POST {{base}}/categories
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "name": "Sembako" }
+
+### B3. Ubah kategori
+PATCH {{base}}/categories/{{kategoriId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "name": "Sembako & Tepung" }
+
+### B4. Buat barang (pemilik)
+# @name buatBarang
+POST {{base}}/products
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "name": "Indomie Goreng Original",
+  "unit": "pcs",
+  "sell_price": 3500,
+  "buy_price": 2500,
+  "initial_stock": 20,
+  "min_stock": 5,
+  "category_id": "{{kategoriId}}",
+  "code": "BRG-009"
+}
+
+@barangId = {{buatBarang.response.body.data.id}}
+
+### B4-gagal. Nama+satuan duplikat → 409 DUPLICATE_PRODUCT
+POST {{base}}/products
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "name": "Indomie Goreng Original", "unit": "pcs", "sell_price": 3500 }
+
+### B4-gagal2. Harga jual < harga beli → 201 dengan meta.warnings SELL_BELOW_BUY
+POST {{base}}/products
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "name": "Barang Rugi", "unit": "pcs", "sell_price": 1000, "buy_price": 2000, "initial_stock": 0 }
+
+### B5. Daftar barang (pemilik — memuat buy_price)
+GET {{base}}/products
+Authorization: Bearer {{ownerToken}}
+
+### B5-penjaga. Daftar barang (penjaga — TANPA buy_price)
+GET {{base}}/products
+Authorization: Bearer {{keeperToken}}
+
+### B6. Detail barang
+GET {{base}}/products/{{barangId}}
+Authorization: Bearer {{ownerToken}}
+
+### B7. Ubah barang
+PATCH {{base}}/products/{{barangId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "sell_price": 4000 }
+
+### B7-gagal. Coba ubah stok langsung → 400 VALIDATION_ERROR (details[].field = stock)
+PATCH {{base}}/products/{{barangId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "stock": 999 }
+
+### B8. Hapus (nonaktifkan) barang
+DELETE {{base}}/products/{{barangId}}
+Authorization: Bearer {{ownerToken}}
+
+### ===========================================================================
+### C. STOK
+### ===========================================================================
+
+### C1. Ringkasan stok
+GET {{base}}/stock
+Authorization: Bearer {{ownerToken}}
+
+### C1-penjaga. Ringkasan stok oleh penjaga → 403 FORBIDDEN
+GET {{base}}/stock
+Authorization: Bearer {{keeperToken}}
+
+### C2. Stok masuk (idempoten via request_id)
+POST {{base}}/stock/in
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "request_id": "trx-stok-001",
+  "note": "Kulakan pasar",
+  "items": [{ "product_id": "{{barangId}}", "quantity": 10 }]
+}
+
+### C2-gagal. request_id tanpa items → 400 VALIDATION_ERROR
+POST {{base}}/stock/in
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "request_id": "trx-stok-kosong", "items": [] }
+
+### C3. Koreksi stok (stock opname)
+POST {{base}}/stock/adjustments
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{
+  "request_id": "adj-001",
+  "note": "Stock opname",
+  "items": [{ "product_id": "{{barangId}}", "quantity": 18 }]
+}
+
+### C4. Riwayat pergerakan stok
+GET {{base}}/stock/movements?limit=20&offset=0
+Authorization: Bearer {{ownerToken}}
+
+### ===========================================================================
+### D. PINDAI STRUK + AI  (AI_PROVIDER=mock)
+###    Sertakan berkas gambar: letakkan `contoh-struk.png` di folder ini.
+### ===========================================================================
+
+### D1. Pindai struk — skenario REVIEW (3 cocok + 1 tak terdaftar) → needs_review
+# @name scanReview
+POST {{base}}/receipts?scenario=review
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk.png"
+Content-Type: image/png
+
+< ./contoh-struk.png
+------StrukBoundary--
+
+@scanId = {{scanReview.response.body.data.id}}
+
+### D1-clean. Pindai struk — skenario CLEAN (3 cocok) → confirmed + auto_applied (stok naik)
+POST {{base}}/receipts?scenario=clean
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-clean.png"
+Content-Type: image/png
+
+< ./contoh-struk-clean.png
+------StrukBoundary--
+
+### D1-gagal-fail. AI status failed → 422 AI_EXTRACTION_FAILED (details.fallback = manual_stock_in)
+POST {{base}}/receipts?scenario=fail
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-fail.png"
+Content-Type: image/png
+
+< ./contoh-struk-fail.png
+------StrukBoundary--
+
+### D1-gagal-timeout. AI timeout → 504 AI_TIMEOUT
+POST {{base}}/receipts?scenario=timeout
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-timeout.png"
+Content-Type: image/png
+
+< ./contoh-struk-timeout.png
+------StrukBoundary--
+
+### D1-gagal-unavailable. Layanan AI down/500 → 502 AI_UNAVAILABLE
+POST {{base}}/receipts?scenario=http500
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-500.png"
+Content-Type: image/png
+
+< ./contoh-struk-500.png
+------StrukBoundary--
+
+### D1-gagal-invalid. Respons AI melanggar skema → 502 AI_INVALID_RESPONSE
+POST {{base}}/receipts?scenario=invalid
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-invalid.png"
+Content-Type: image/png
+
+< ./contoh-struk-invalid.png
+------StrukBoundary--
+
+### D1-gagal-empty. Tidak ada barang terdeteksi → 422 NO_ITEMS_DETECTED
+POST {{base}}/receipts?scenario=empty
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk-empty.png"
+Content-Type: image/png
+
+< ./contoh-struk-empty.png
+------StrukBoundary--
+
+### D1-gagal-format. Berkas bukan gambar → 415 UNSUPPORTED_IMAGE
+POST {{base}}/receipts
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="catatan.txt"
+Content-Type: text/plain
+
+ini bukan gambar
+------StrukBoundary--
+
+### D2. Daftar scan
+GET {{base}}/receipts?status=needs_review
+Authorization: Bearer {{keeperToken}}
+
+### D3. Detail scan
+GET {{base}}/receipts/{{scanId}}
+Authorization: Bearer {{keeperToken}}
+
+### D4. Ambil gambar struk (butuh Authorization)
+GET {{base}}/receipts/{{scanId}}/image
+Authorization: Bearer {{keeperToken}}
+
+### D5. Koreksi item (petakan ke produk &/atau isi jumlah)
+###     Ganti <ITEM_ID> dengan id item yang status-nya bukan "matched" dari respons D1.
+###     Ada dua jenis masalah pada skenario review:
+###       - item "unregistered" (NO_MATCH)  -> kirim product_id.
+###       - item "needs_review" (UNIT_MISMATCH) -> penjaga menyetujui: verified=true.
+PATCH {{base}}/receipts/{{scanId}}/items/<ITEM_ID>
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "product_id": "{{barangId}}", "quantity": 5, "verified": true }
+
+### D6. Rematch (jalankan ulang matcher)
+POST {{base}}/receipts/{{scanId}}/rematch
+Authorization: Bearer {{keeperToken}}
+
+### D7. Konfirmasi scan (aman diulang → meta.replayed)
+POST {{base}}/receipts/{{scanId}}/confirm
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "acknowledge_duplicate": false }
+
+### D7-gagal. Masih ada item terbuka → 422 SCAN_NOT_READY (details.open_items)
+POST {{base}}/receipts/{{scanId}}/confirm
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{}
+
+### D8. Tolak scan
+POST {{base}}/receipts/{{scanId}}/reject
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "reason": "Foto buram" }
+
+### D9. Unggah ulang berkas sama setelah scan DITOLAK (harus diterima, bukan 409)
+###     (Hanya perlu bila D8 dijalankan lebih dulu.)
+### D9-gagal. Unggah berkas yang masih HIDUP & sama → 409 DUPLICATE_RECEIPT
+POST {{base}}/receipts?scenario=review
+Authorization: Bearer {{keeperToken}}
+Content-Type: multipart/form-data; boundary=----StrukBoundary
+
+------StrukBoundary
+Content-Disposition: form-data; name="image"; filename="contoh-struk.png"
+Content-Type: image/png
+
+< ./contoh-struk.png
+------StrukBoundary--
+
+### ===========================================================================
+### E. PENJUALAN
+### ===========================================================================
+
+### E1. Pratinjau keranjang (tanpa menyimpan)
+POST {{base}}/sales/preview
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "items": [{ "product_id": "{{barangId}}", "quantity": 2 }] }
+
+### E2. Buat penjualan 1 langkah (tunai) — WAJIB kirim Idempotency-Key
+# @name buatPenjualan
+POST {{base}}/sales
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+Idempotency-Key: sale-001
+
+{
+  "items": [{ "product_id": "{{barangId}}", "quantity": 2 }],
+  "payment_method": "cash",
+  "amount_paid": 10000,
+  "confirm_payment": true
+}
+
+@saleId = {{buatPenjualan.response.body.data.id}}
+
+### E2-gagal. Tunai kurang → 422 PAYMENT_INSUFFICIENT (details.shortfall)
+POST {{base}}/sales
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+Idempotency-Key: sale-kurang-001
+
+{
+  "items": [{ "product_id": "{{barangId}}", "quantity": 2 }],
+  "payment_method": "cash",
+  "amount_paid": 1000,
+  "confirm_payment": true
+}
+
+### E2-gagal2. Stok kurang → 422 INSUFFICIENT_STOCK
+POST {{base}}/sales
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+Idempotency-Key: sale-stok-kurang-001
+
+{
+  "items": [{ "product_id": "{{barangId}}", "quantity": 999999 }],
+  "payment_method": "qris",
+  "confirm_payment": true
+}
+
+### E2-gagal3. Barang nonaktif → 422 PRODUCT_INACTIVE
+###     (Jalankan B8 dulu untuk menonaktifkan barang, lalu request ini.)
+# POST {{base}}/sales
+# Authorization: Bearer {{keeperToken}}
+# Content-Type: application/json
+# Idempotency-Key: sale-nonaktif-001
+#
+# { "items": [{ "product_id": "{{barangId}}", "quantity": 1 }], "payment_method": "qris", "confirm_payment": true }
+
+### E3. Buat penjualan 2 langkah (pending, stok belum berubah)
+# @name buatPenjualanPending
+POST {{base}}/sales
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+Idempotency-Key: sale-002-pending
+
+{
+  "items": [{ "product_id": "{{barangId}}", "quantity": 1 }],
+  "payment_method": "qris",
+  "confirm_payment": false
+}
+
+@pendingSaleId = {{buatPenjualanPending.response.body.data.id}}
+
+### E4. Konfirmasi pembayaran penjualan pending
+POST {{base}}/sales/{{pendingSaleId}}/confirm-payment
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "amount_paid": 4000 }
+
+### E5. Batalkan penjualan pending
+POST {{base}}/sales/{{pendingSaleId}}/cancel
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{ "reason": "Salah input" }
+
+### E5-gagal. Batal setelah completed → 409 SALE_ALREADY_COMPLETED
+POST {{base}}/sales/{{saleId}}/cancel
+Authorization: Bearer {{keeperToken}}
+Content-Type: application/json
+
+{}
+
+### E6. Daftar penjualan (penjaga hanya miliknya)
+GET {{base}}/sales?limit=20&offset=0
+Authorization: Bearer {{keeperToken}}
+
+### E7. Detail penjualan
+GET {{base}}/sales/{{saleId}}
+Authorization: Bearer {{keeperToken}}
+
+### E8. Penjaga membuka penjualan milik ORANG LAIN → 404 (tidak bocor)
+GET {{base}}/sales/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{keeperToken}}
+
+### ===========================================================================
+### F. DASHBOARD & LAPORAN
+### ===========================================================================
+
+### F1. Dashboard pemilik (memuat gross_profit, stock, top_products, sales_by_hour)
+GET {{base}}/dashboard
+Authorization: Bearer {{ownerToken}}
+
+### F2. Dashboard penjaga (TANPA gross_profit & data kasir lain)
+GET {{base}}/dashboard
+Authorization: Bearer {{keeperToken}}
+
+### F3. Laporan penjualan — hari ini (tanpa parameter)
+GET {{base}}/reports/sales
+Authorization: Bearer {{ownerToken}}
+
+### F4. Laporan penjualan — tanggal tertentu
+GET {{base}}/reports/sales?date=2026-11-15
+Authorization: Bearer {{ownerToken}}
+
+### F5. Laporan penjualan — rentang (maks 366 hari)
+GET {{base}}/reports/sales?from=2026-11-01&to=2026-11-30
+Authorization: Bearer {{ownerToken}}
+
+### F5-gagal. Periode terlalu panjang (>366) → 400 INVALID_PERIOD
+GET {{base}}/reports/sales?from=2025-01-01&to=2026-01-05
+Authorization: Bearer {{ownerToken}}
+
+### F5-gagal2. from > to → 400 INVALID_PERIOD
+GET {{base}}/reports/sales?from=2026-11-30&to=2026-11-01
+Authorization: Bearer {{ownerToken}}
+
+### F6-gagal. Penjaga akses laporan → 403 FORBIDDEN
+GET {{base}}/reports/sales
+Authorization: Bearer {{keeperToken}}
+
+### ===========================================================================
+### G. MANAJEMEN PENGGUNA (KHUSUS PEMILIK)
+### ===========================================================================
+
+### G1. Daftar pengguna
+GET {{base}}/users
+Authorization: Bearer {{ownerToken}}
+
+### G2. Buat pengguna
+# @name buatUser
+POST {{base}}/users
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "full_name": "Kasir Baru", "username": "kasirbaru", "password": "rahasia123", "role": "keeper" }
+
+@userId = {{buatUser.response.body.data.id}}
+
+### G2-gagal. Username duplikat → 409 DUPLICATE_USERNAME
+POST {{base}}/users
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "full_name": "Kasir Baru", "username": "kasirbaru", "password": "rahasia123", "role": "keeper" }
+
+### G3. Ubah pengguna
+PATCH {{base}}/users/{{userId}}
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "full_name": "Kasir Baru Sekali" }
+
+### G4. Nonaktifkan pengguna
+DELETE {{base}}/users/{{userId}}
+Authorization: Bearer {{ownerToken}}
+
+### G5-gagal. Penjaga mengakses /users → 403 FORBIDDEN
+GET {{base}}/users
+Authorization: Bearer {{keeperToken}}

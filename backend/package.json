@@ -10,7 +10,8 @@
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
     "db:seed:demo": "node scripts/seed-demo.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e:smoke": "node scripts/e2e-smoke.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

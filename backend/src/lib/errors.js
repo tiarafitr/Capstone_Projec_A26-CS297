@@ -27,6 +27,11 @@ export const Errors = {
     new AppError('ACCOUNT_INACTIVE', 'Sesi berakhir: akun tidak aktif.', { status: 401 }),
   unauthorized: () =>
     new AppError('UNAUTHORIZED', 'Perlu login.', { status: 401 }),
+  // Kelompok "sesi habis" (API.md): frontend mengarahkan ke /login.
+  tokenExpired: () =>
+    new AppError('TOKEN_EXPIRED', 'Sesi berakhir. Silakan login ulang.', { status: 401 }),
+  invalidToken: () =>
+    new AppError('INVALID_TOKEN', 'Token tidak valid.', { status: 401 }),
   forbidden: (message = 'Tidak punya izin.') =>
     new AppError('FORBIDDEN', message, { status: 403 }),
   notFound: (resource = 'Sumber daya') =>

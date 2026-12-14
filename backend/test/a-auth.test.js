@@ -158,6 +158,24 @@ describe('Fase 2 · Auth & hak akses', () => {
     expect(res.body.error.code).toBe('ACCOUNT_INACTIVE');
   });
 
+  it('token rusak → 401 INVALID_TOKEN; token kedaluwarsa → 401 TOKEN_EXPIRED (kode berbeda)', async () => {
+    await createTestUser({ username: 'tokuser', password: 'rahasia123', role: 'keeper' });
+
+    const bad = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', 'Bearer bukan.token.valid');
+    expect(bad.status).toBe(401);
+    expect(bad.body.error.code).toBe('INVALID_TOKEN');
+
+    // Buat token kedaluwarsa (exp di masa lalu) dengan rahasia yang sama.
+    const { default: jwt } = await import('jsonwebtoken');
+    const { config } = await import('../src/config.js');
+    const expired = jwt.sign({ sub: '00000000-0000-0000-0000-000000000000' }, config.jwtSecret, { expiresIn: -10 });
+    const exp = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${expired}`);
+    expect(exp.status).toBe(401);
+    expect(exp.body.error.code).toBe('TOKEN_EXPIRED');
+  });
+
   it('middleware peran: penjaga ditolak 403 di endpoint pemilik, pemilik diterima', async () => {
     await createTestUser({ username: 'keeperx', password: 'rahasia123', role: 'keeper' });
     await createTestUser({ username: 'ownerx', password: 'rahasia123', role: 'owner' });
