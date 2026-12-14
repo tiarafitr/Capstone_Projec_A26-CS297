@@ -89,3 +89,10 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-51 (5a-1)** Jalur http AI memakai `multipart/form-data` field `image` (berkas) + `catalog` (JSON string barang aktif: id/code/name/unit/aliases), header `X-API-Key` hanya bila `AI_SERVICE_API_KEY` terisi. Uji meng-assert isi permintaan terhadap server tiruan. Alasan base64 sempat dipilih dicatat di CATATAN P-08.
 - **K-52 (5a-2)** `quality.is_blurry`/`is_cropped` true → `needs_review` + `auto_applied:false` meski semua matched & tak diduga ganda; flag masuk `quality_flags` di respons.
 - **K-53 (5a-3)** `NAME_UNREADABLE`/`QUANTITY_UNREADABLE` saat AI kirim null (jangan ditebak); `raw_name:null` sah (bukan invalid response), tipe salah tetap invalid. `UNIT_MISMATCH` (mis. DUS vs botol) → produk terpetakan tapi quantity TIDAK dikonversi otomatis.
+
+## Fase 6 (dashboard & laporan)
+- **K-54** Satu fungsi hitung computeSalesReport(from,to) dipakai dashboard & laporan -> angka identik (diuji).
+- **K-55** Hanya completed, menurut business_date (Asia/Jakarta). gross_profit dari snapshot sale_items. Pending/cancelled tak dihitung, muncul di not_counted; cancelled tak mengurangi stok.
+- **K-56** payment_methods/by_payment_method selalu cash/qris/dana walau 0. top_products.has_data=false bila kosong.
+- **K-57** /reports maks 366 hari inklusif; format salah -> 400 VALIDATION_ERROR; penjaga -> 403.
+- **K-58** Dashboard penjaga tanpa gross_profit & tanpa data kasir lain (diuji lewat string output).

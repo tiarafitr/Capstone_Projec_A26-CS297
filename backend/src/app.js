@@ -9,6 +9,8 @@ import categoriesRouter from './routes/categories.js';
 import stockRouter from './routes/stock.js';
 import salesRouter from './routes/sales.js';
 import receiptsRouter from './routes/receipts.js';
+import dashboardRouter from './routes/dashboard.js';
+import reportsRouter from './routes/reports.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -36,6 +38,8 @@ export function createApp() {
   api.use('/stock', stockRouter);
   api.use('/sales', salesRouter);
   api.use('/receipts', receiptsRouter);
+  api.use('/dashboard', dashboardRouter);
+  api.use('/reports', reportsRouter);
   app.use('/api/v1', api);
 
   app.use(notFoundHandler);
