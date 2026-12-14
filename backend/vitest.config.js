@@ -8,6 +8,7 @@ export default defineConfig({
     hookTimeout: 30000,
     // Test berjalan berurutan terhadap satu DB asli (hindari resiko saling ganggu).
     fileParallelism: false,
+    globalSetup: ['./test/global-setup.js'],
     pool: 'forks',
     poolOptions: { forks: { singleFork: true } },
   },

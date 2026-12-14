@@ -64,7 +64,8 @@ DATABASE_URL="postgresql://<user>@localhost:5432/warung_test?sslmode=disable" \
 JWT_SECRET="secret-khusus-test" npm test
 ```
 
-Hasil acuan: **137 test lulus** (lihat `docs/FASE-7-SERAH-TERIMA.md`).
+`npm test` otomatis menjalankan migrasi skema ke database test (idempoten) sebelum test.
+Hasil acuan: **131 test lulus** (lihat `docs/FASE-7-SERAH-TERIMA.md`).
 
 ### Uji E2E terhadap server yang benar-benar berjalan
 `npm test` menjalankan app in-process. Untuk membuktikan alur A→F lewat HTTP ke **server asli**
