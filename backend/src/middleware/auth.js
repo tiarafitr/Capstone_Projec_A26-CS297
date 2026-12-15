@@ -12,7 +12,7 @@ export async function authenticate(req, _res, next) {
   try {
     const header = req.headers.authorization || '';
     const [scheme, token] = header.split(' ');
-    if (scheme !== 'Bearer' || !token) return next(Errors.unauthorized());
+    if (scheme !== 'Bearer' || !token) return next(Errors.unauthenticated());
 
     let payload;
     try {
@@ -27,7 +27,7 @@ export async function authenticate(req, _res, next) {
       'SELECT id, full_name, username, email, role, is_active FROM users WHERE id = $1',
       [payload.sub]
     );
-    if (rows.length === 0) return next(Errors.unauthorized());
+    if (rows.length === 0) return next(Errors.unauthenticated());
     const user = rows[0];
     // Token sudah ada tetapi akun dinonaktifkan di tengah sesi → 401 (sesi habis),
     // bukan 403 (itu khusus login). Agar interceptor frontend mengarahkan ke /login.
@@ -53,7 +53,7 @@ export async function authenticate(req, _res, next) {
  */
 export function requireRole(...roles) {
   return (req, _res, next) => {
-    if (!req.user) return next(Errors.unauthorized());
+    if (!req.user) return next(Errors.unauthenticated());
     if (!roles.includes(req.user.role)) return next(Errors.forbidden());
     next();
   };
@@ -64,7 +64,7 @@ export function requireRole(...roles) {
  */
 export function requirePermission(perm) {
   return (req, _res, next) => {
-    if (!req.user) return next(Errors.unauthorized());
+    if (!req.user) return next(Errors.unauthenticated());
     if (!req.user.permissions.includes(perm)) return next(Errors.forbidden());
     next();
   };

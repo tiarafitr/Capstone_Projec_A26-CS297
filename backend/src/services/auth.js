@@ -87,7 +87,7 @@ export async function me(userId) {
     'SELECT id, full_name, username, email, role, is_active FROM users WHERE id = $1',
     [userId]
   );
-  if (rows.length === 0) throw Errors.unauthorized();
+  if (rows.length === 0) throw Errors.unauthenticated();
   if (!rows[0].is_active) throw Errors.accountInactive();
   return publicUser(rows[0]);
 }
@@ -104,7 +104,7 @@ export async function changePassword(userId, { currentPassword, newPassword }) {
       'SELECT id, password_hash FROM users WHERE id = $1 FOR UPDATE',
       [userId]
     );
-    if (rows.length === 0) throw Errors.unauthorized();
+    if (rows.length === 0) throw Errors.unauthenticated();
     const ok = await bcrypt.compare(String(currentPassword || ''), rows[0].password_hash);
     if (!ok) throw Errors.invalidCredentials();
     const hash = await bcrypt.hash(String(newPassword), 10);

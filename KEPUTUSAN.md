@@ -107,3 +107,6 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 - **K-63** npm test auto-migrate skema ke DB test (vitest globalSetup) agar clone->test tanpa langkah manual; README hasil acuan 131 lulus.
 - **K-64** e2e:smoke menjalankan server asli (spawn server.js) dan alur A->F lewat HTTP untuk membuktikan dari sisi klien.
 - **K-65 (TERBUKA)** 1b-C verifikasi Supabase belum dilakukan; butuh backend/.env. Semua uji masih di PostgreSQL lokal.
+
+## Fase 7a (klarifikasi 401)
+- **K-66 (7a-1)** Tiga kode 401 sesuai API.md: UNAUTHENTICATED (tanpa header Authorization), INVALID_TOKEN (token rusak), TOKEN_EXPIRED (kedaluwarsa). Kode UNAUTHORIZED sudah dihapus dari seluruh kode. Diuji ketiganya.

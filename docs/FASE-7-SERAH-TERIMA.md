@@ -9,7 +9,7 @@
 - **Koleksi request** `docs/api-collection.http` — satu request per endpoint API.md, urut **A→F**, dengan contoh body + respons sukses, **dan** contoh respons gagal untuk: `401 TOKEN_EXPIRED`/`INVALID_TOKEN`, `403 FORBIDDEN`, `422 INSUFFICIENT_STOCK`, `422 PAYMENT_INSUFFICIENT`, `409 DUPLICATE_RECEIPT`, serta kelompok kegagalan AI (`AI_EXTRACTION_FAILED`, `AI_TIMEOUT`, `AI_UNAVAILABLE`, `AI_INVALID_RESPONSE`, `NO_ITEMS_DETECTED`) beserta `details.fallback`.
 - **`docs/SERAH-TERIMA-FRONTEND.md`** — base URL, auth, bentuk `{ data, meta }` & `{ error }`, tabel kode error → arti → tindakan, catatan `buy_price`/`gross_profit` tak dikirim ke penjaga, daftar wajib-kirim (`Idempotency-Key` pada `POST /sales`, `request_id` pada `/stock/in` & `/stock/adjustments`, `acknowledge_duplicate` hanya pemilik).
 - **README** — clone → `.env` → migrate → seed → run → test, plus tabel seluruh variabel env + artinya.
-- **Kode token** — `TOKEN_EXPIRED` & `INVALID_TOKEN` kini dibedakan (sebelumnya semua `UNAUTHORIZED`); diuji.
+- **Kode 401 lengkap** — `UNAUTHENTICATED` (tanpa header), `INVALID_TOKEN` (rusak), `TOKEN_EXPIRED` (kedaluwarsa); `UNAUTHORIZED` tidak ada lagi di kode. Diuji ketiganya.
 
 ## Di LUAR SCOPE (tidak dikerjakan di fase ini)
 - **Frontend** (React/Vite, layar, komponen) — dikerjakan tim frontend. Fase 7 lama (frontend) dihapus.

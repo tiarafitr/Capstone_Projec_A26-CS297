@@ -53,10 +53,10 @@ Content-Type: application/json
 GET {{base}}/auth/me
 Authorization: Bearer {{ownerToken}}
 
-### A3-gagal. Tanpa token → 401 UNAUTHORIZED
+### A3-gagal. Tanpa header Authorization → 401 UNAUTHENTICATED
 GET {{base}}/auth/me
 
-### A3-gagal2. Token kedaluwarsa/rusak → 401 TOKEN_EXPIRED (atau UNAUTHORIZED)
+### A3-gagal2. Token rusak → 401 INVALID_TOKEN; token kedaluwarsa → 401 TOKEN_EXPIRED
 GET {{base}}/auth/me
 Authorization: Bearer token.kedaluwarsa.contoh
 

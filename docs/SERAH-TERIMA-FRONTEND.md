@@ -50,7 +50,7 @@ Akun seed (jika `npm run db:seed`):
 | 400 | `VALIDATION_ERROR` | Body/query tidak valid (`details[]` berisi `{in, field, message}`) | Tandai field terkait, tampilkan pesan |
 | 400 | `INVALID_PERIOD` | Tanggal format salah / `from > to` / periode > 366 hari | Perbaiki filter tanggal |
 | 400 | `IMAGE_REQUIRED` | Tidak ada berkas `image` | Minta unggah foto |
-| 401 | `UNAUTHORIZED` | Tanpa token | Arahkan ke halaman login |
+| 401 | `UNAUTHENTICATED` | Tidak ada header `Authorization` sama sekali | Arahkan ke halaman login |
 | 401 | `TOKEN_EXPIRED` | Token kedaluwarsa | Hapus token, arahkan ke login |
 | 401 | `INVALID_TOKEN` | Token rusak/tanda tangan salah | Hapus token, arahkan ke login |
 | 401 | `ACCOUNT_INACTIVE` | Token valid tapi akun dinonaktifkan | Arahkan ke login + pesan "akun nonaktif" |

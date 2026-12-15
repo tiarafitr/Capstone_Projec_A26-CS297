@@ -25,8 +25,9 @@ export const Errors = {
   // artinya "sesi habis -> arahkan ke halaman login" (interceptor frontend).
   sessionAccountInactive: () =>
     new AppError('ACCOUNT_INACTIVE', 'Sesi berakhir: akun tidak aktif.', { status: 401 }),
-  unauthorized: () =>
-    new AppError('UNAUTHORIZED', 'Perlu login.', { status: 401 }),
+  // API.md: TANPA kredensial sama sekali -> 401 UNAUTHENTICATED (bukan INVALID_TOKEN).
+  unauthenticated: () =>
+    new AppError('UNAUTHENTICATED', 'Perlu login.', { status: 401 }),
   // Kelompok "sesi habis" (API.md): frontend mengarahkan ke /login.
   tokenExpired: () =>
     new AppError('TOKEN_EXPIRED', 'Sesi berakhir. Silakan login ulang.', { status: 401 }),

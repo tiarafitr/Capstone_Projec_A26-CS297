@@ -138,6 +138,7 @@ describe('Fase 2 · Auth & hak akses', () => {
 
     const noAuth = await request(app).get('/api/v1/auth/me');
     expect(noAuth.status).toBe(401);
+    expect(noAuth.body.error.code).toBe('UNAUTHENTICATED');
 
     const ok = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${token}`);
     expect(ok.status).toBe(200);
@@ -158,16 +159,22 @@ describe('Fase 2 · Auth & hak akses', () => {
     expect(res.body.error.code).toBe('ACCOUNT_INACTIVE');
   });
 
-  it('token rusak → 401 INVALID_TOKEN; token kedaluwarsa → 401 TOKEN_EXPIRED (kode berbeda)', async () => {
+  it('tiga kode 401 berbeda: tanpa header → UNAUTHENTICATED; rusak → INVALID_TOKEN; kedaluwarsa → TOKEN_EXPIRED', async () => {
     await createTestUser({ username: 'tokuser', password: 'rahasia123', role: 'keeper' });
 
+    // 1) TANPA header Authorization → UNAUTHENTICATED (bukan INVALID_TOKEN).
+    const none = await request(app).get('/api/v1/auth/me');
+    expect(none.status).toBe(401);
+    expect(none.body.error.code).toBe('UNAUTHENTICATED');
+
+    // 2) Header ada tapi token rusak → INVALID_TOKEN.
     const bad = await request(app)
       .get('/api/v1/auth/me')
       .set('Authorization', 'Bearer bukan.token.valid');
     expect(bad.status).toBe(401);
     expect(bad.body.error.code).toBe('INVALID_TOKEN');
 
-    // Buat token kedaluwarsa (exp di masa lalu) dengan rahasia yang sama.
+    // 3) Token kedaluwarsa (exp di masa lalu) → TOKEN_EXPIRED.
     const { default: jwt } = await import('jsonwebtoken');
     const { config } = await import('../src/config.js');
     const expired = jwt.sign({ sub: '00000000-0000-0000-0000-000000000000' }, config.jwtSecret, { expiresIn: -10 });
