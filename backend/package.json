@@ -11,7 +11,8 @@
     "db:seed": "node scripts/seed.js",
     "db:seed:demo": "node scripts/seed-demo.js",
     "test": "vitest run",
-    "e2e:smoke": "node scripts/e2e-smoke.js"
+    "e2e:smoke": "node scripts/e2e-smoke.js",
+    "supabase:verify": "node scripts/supabase-verify.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

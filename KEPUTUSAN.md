@@ -110,3 +110,8 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 
 ## Fase 7a (klarifikasi 401)
 - **K-66 (7a-1)** Tiga kode 401 sesuai API.md: UNAUTHENTICATED (tanpa header Authorization), INVALID_TOKEN (token rusak), TOKEN_EXPIRED (kedaluwarsa). Kode UNAUTHORIZED sudah dihapus dari seluruh kode. Diuji ketiganya.
+
+## Fase 1b-C (verifikasi Supabase) — TERBLOKIR
+- **Status: belum bisa dijalankan.** backend/.env TIDAK ADA di mesin ini (hanya backend/.env.example yang ter-commit). Sesuai aturan, nilai tidak diminta lewat chat.
+- **Alat siap:** scripts/supabase-verify.js (npm run supabase:verify) — membaca backend/.env, MENOLAK port 6543 (Transaction pooler) dengan exit 2, TIDAK menjalankan npm test/globalSetup terhadap Supabase, tidak pernah mencetak DATABASE_URL/JWT_SECRET. Menjalankan db:migrate -> db:seed -> cek v_stock_mismatch & RLS (pg_class/pg_policies) -> e2e:smoke. Diuji pada Postgres lokal (dry + penuh): migrate LOLOS, seed 17 produk/4 kategori/2 akun, v_stock_mismatch 0, RLS aktif tanpa policy (kecuali schema_migrations = tabel bookkeeping kami), e2e LULUS.
+- **Begitu backend/.env muncul:** jalankan npm run supabase:verify, lalu laporkan 6 butir (version, migrate, seed, e2e, perbedaan perilaku, mode koneksi).
