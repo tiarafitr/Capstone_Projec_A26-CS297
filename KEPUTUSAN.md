@@ -100,3 +100,10 @@ Keputusan tim yang sudah final (RECEIPT_AUTO_APPLY, matcher di backend, UNIT_MIS
 ## Fase 6a (perbaikan + penguatan uji)
 - **K-59 (6a-1)** API.md §F memakai SATU kode untuk ketiga kasus periode -> 400 INVALID_PERIOD (format salah, from>to, >366 hari). Sebelumnya keliru 400 VALIDATION_ERROR / 422 INVALID_PERIOD; 422 INVALID_PERIOD tidak ada di tabel 422 API.md. Usulan alternatif (format salah = VALIDATION_ERROR) TIDAK diterapkan sepihak.
 - **K-60 (6a-2)** Uji "penjaga tanpa gross_profit/buy_price/data kasir lain" memakai penelusuran rekursif kunci pada JSON, bukan cek string.
+
+## Fase 7-baru (serah terima backend)
+- **K-61** Koleksi request docs/api-collection.http (A->F, sukses+gagal) adalah deliverable utama; didampingi SERAH-TERIMA-FRONTEND.md & README runnable.
+- **K-62** Token kedaluwarsa vs rusak kini kode berbeda: 401 TOKEN_EXPIRED vs 401 INVALID_TOKEN (sebelumnya semua UNAUTHORIZED). Sesuai kelompok sesi-habis API.md (rujukan K-25).
+- **K-63** npm test auto-migrate skema ke DB test (vitest globalSetup) agar clone->test tanpa langkah manual; README hasil acuan 131 lulus.
+- **K-64** e2e:smoke menjalankan server asli (spawn server.js) dan alur A->F lewat HTTP untuk membuktikan dari sisi klien.
+- **K-65 (TERBUKA)** 1b-C verifikasi Supabase belum dilakukan; butuh backend/.env. Semua uji masih di PostgreSQL lokal.
