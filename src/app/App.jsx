@@ -1,10 +1,12 @@
+import { RouterProvider } from 'react-router-dom';
+import router from './routes.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
+
 function App() {
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center">
-      <p className="text-text-primary text-sm font-semibold">
-        Warung Bang Jack
-      </p>
-    </div>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   );
 }
 
