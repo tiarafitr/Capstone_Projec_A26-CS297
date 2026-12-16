@@ -1,0 +1,15 @@
+Column,Dtype,Description
+Transaction_ID,string,ID unik transaksi (TRX-YYYYMM-XXX)
+Timestamp,datetime64[ns],Waktu lengkap terjadinya transaksi
+Date,date,Tanggal transaksi (hasil ekstraksi Timestamp)
+Hour,int64,Jam transaksi 0-23 (hasil ekstraksi Timestamp)
+Product_Code,string,Kode unik produk pada katalog warung
+Product_Name,string,Nama produk/merek spesifik tanpa garis miring
+Category,string,"Kategori barang (Sembako, Makanan Instan, Minuman, Snack)"
+Quantity,int64,Jumlah unit barang yang dibeli
+Unit_Purchase_Price,int64,Harga beli/modal per unit (Rp)
+Unit_Price,int64,Harga jual eceran per unit (Rp)
+Total_Cost,int64,Total modal (Quantity * Unit_Purchase_Price)
+Total_Revenue,int64,Total penjualan/omset (Quantity * Unit_Price)
+Profit,int64,Keuntungan bersih (Total_Revenue - Total_Cost)
+Payment_Method,string,"Metode pembayaran (Tunai, QRIS, DANA)"

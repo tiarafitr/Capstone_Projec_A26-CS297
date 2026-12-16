@@ -1,0 +1,18 @@
+code,name,category,purchase_price,price,initial_stock,min_stock
+BRG-001,Beras Medium Super,Sembako,12500,14500,100,25
+BRG-002,Minyak Goreng Sawit 1L,Sembako,15000,17000,48,12
+BRG-003,Gula Pasir Putih,Sembako,15500,17500,40,10
+BRG-004,Telur Ayam Negeri,Sembako,25000,28000,60,15
+BRG-007,Indomie Goreng Original,Makanan Instan,2800,3500,160,40
+BRG-008,Mie Sedaap Goreng,Makanan Instan,2800,3500,160,40
+BRG-009,Indomie Ayam Bawang,Makanan Instan,2500,3000,160,40
+BRG-010,Mie Sedaap Soto,Makanan Instan,2500,3000,160,40
+BRG-011,Kopi Hitam Kapal Api Saset,Minuman,1100,1500,120,30
+BRG-012,Luwak White Koffie Saset,Minuman,1100,1500,120,30
+BRG-013,Minuman Cup Ale-Ale,Minuman,750,1000,100,25
+BRG-014,Minuman Cup Teh Rio,Minuman,750,1000,100,25
+BRG-015,Teh Pucuk Harum 350ml,Minuman,3200,4000,80,20
+BRG-016,Air Mineral Le Minerale 600ml,Minuman,2800,3500,96,24
+BRG-017,Chiki Balls Kecil,Snack,750,1000,80,20
+BRG-018,Snack Momogi,Snack,750,1000,80,20
+BRG-019,Roti Kemasan Aoka,Snack,2300,3000,60,15
