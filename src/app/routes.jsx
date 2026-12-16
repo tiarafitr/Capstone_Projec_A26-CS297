@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import LoginPage from '../features/auth/components/LoginPage.jsx';
 import ProtectedRoute from '../features/auth/components/ProtectedRoute.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
+import ManajemenBarangPage from '../features/products/components/ManajemenBarangPage.jsx';
 import PlaceholderPage from './PlaceholderPage.jsx';
 
 const router = createBrowserRouter([
@@ -36,7 +37,7 @@ const router = createBrowserRouter([
           {
             path: '/barang',
             handle: { title: 'Manajemen Barang', breadcrumb: 'Manajemen Barang' },
-            element: <PlaceholderPage />,
+            element: <ManajemenBarangPage />,
           },
           {
             path: '/barang-masuk',
