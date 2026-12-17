@@ -1,0 +1,107 @@
+kode_produk,nama_katalog,alias_di_struk,ok_atau_revisi
+BRG-001,Beras Medium Super,Beras Medium Super,ok
+BRG-001,Beras Medium Super,BERAS MEDIUM 1KG,ok
+BRG-001,Beras Medium Super,BRS MEDIUM SUPER,ok
+BRG-001,Beras Medium Super,BERAS MED SPR,ok
+BRG-001,Beras Medium Super,BERAS PUTIH MED,ok
+BRG-001,Beras Medium Super,BRS MD SUPER,ok
+BRG-002,Minyak Goreng Sawit 1L,Minyak Goreng Sawit 1L,ok
+BRG-002,Minyak Goreng Sawit 1L,MYK GRG SAWIT 1L,ok
+BRG-002,Minyak Goreng Sawit 1L,MINYAK SAWIT 1LTR,ok
+BRG-002,Minyak Goreng Sawit 1L,MNYK GORENG 1L,ok
+BRG-002,Minyak Goreng Sawit 1L,MYK SAWIT 1000ML,ok
+BRG-002,Minyak Goreng Sawit 1L,MINYAK GRG SWT 1L,ok
+BRG-003,Gula Pasir Putih,GULA PSR PUTIH,ok
+BRG-003,Gula Pasir Putih,GULA PTH LOKAL,ok
+BRG-003,Gula Pasir Putih,GL PASIR PTH,ok
+BRG-003,Gula Pasir Putih,GULA PASIR 1KG,ok
+BRG-003,Gula Pasir Putih,Gula Pasir Putih,ok
+BRG-003,Gula Pasir Putih,GULPAS PUTIH,ok
+BRG-004,Telur Ayam Negeri,Telur Ayam Negeri,ok
+BRG-004,Telur Ayam Negeri,TLR AYAM NEGERI,ok
+BRG-004,Telur Ayam Negeri,TELUR NEGERI 1KG,ok
+BRG-004,Telur Ayam Negeri,TELOR AYAM NGR,ok
+BRG-004,Telur Ayam Negeri,TLR AYM NGR,ok
+BRG-004,Telur Ayam Negeri,TELUR RAS NEGERI,ok
+BRG-007,Indomie Goreng Original,IDM GRG ORIGINAL,ok
+BRG-007,Indomie Goreng Original,INDOMIE GRG 85G,ok
+BRG-007,Indomie Goreng Original,INDOMIE GORENG,ok
+BRG-007,Indomie Goreng Original,INDOMIE GRG ORI,ok
+BRG-007,Indomie Goreng Original,Indomie Goreng Original,ok
+BRG-007,Indomie Goreng Original,INDM GORENG ORI,ok
+BRG-008,Mie Sedaap Goreng,Mie Sedaap Goreng,ok
+BRG-008,Mie Sedaap Goreng,MIE SEDAP GORENG,ok
+BRG-008,Mie Sedaap Goreng,MIE SEDAAP GRG,ok
+BRG-008,Mie Sedaap Goreng,SEDAP GRG 90G,ok
+BRG-008,Mie Sedaap Goreng,MI SEDAAP GRG,ok
+BRG-008,Mie Sedaap Goreng,MIE SDP GORENG,ok
+BRG-009,Indomie Ayam Bawang,IDM AYM BAWANG,ok
+BRG-009,Indomie Ayam Bawang,INDM AB 69G,ok
+BRG-009,Indomie Ayam Bawang,INDOMIE KUAH AB,ok
+BRG-009,Indomie Ayam Bawang,INDOMIE AYM BWG,ok
+BRG-009,Indomie Ayam Bawang,Indomie Ayam Bawang,ok
+BRG-009,Indomie Ayam Bawang,INDM AYAM BAWANG,ok
+BRG-010,Mie Sedaap Soto,MI SEDAAP SOTO,ok
+BRG-010,Mie Sedaap Soto,Mie Sedaap Soto,ok
+BRG-010,Mie Sedaap Soto,MIE SEDAP SOTO,ok
+BRG-010,Mie Sedaap Soto,MIE SEDAAP STO,ok
+BRG-010,Mie Sedaap Soto,SEDAP SOTO 75G,ok
+BRG-010,Mie Sedaap Soto,MIE SDP SOTO,ok
+BRG-011,Kopi Hitam Kapal Api Saset,KAPAL API SP MIX,ok
+BRG-011,Kopi Hitam Kapal Api Saset,KPL API SACHET,ok
+BRG-011,Kopi Hitam Kapal Api Saset,KOPI KAPAL API 6.5G,ok
+BRG-011,Kopi Hitam Kapal Api Saset,KPL API HTM SCT,ok
+BRG-011,Kopi Hitam Kapal Api Saset,KAPAL API SASET,ok
+BRG-011,Kopi Hitam Kapal Api Saset,Kopi Hitam Kapal Api Saset,ok
+BRG-012,Luwak White Koffie Saset,Luwak White Koffie Saset,ok
+BRG-012,Luwak White Koffie Saset,LUWAK WHT KOFFIE,ok
+BRG-012,Luwak White Koffie Saset,LWK WHITE KOPI SCT,ok
+BRG-012,Luwak White Koffie Saset,LUWAK WK SASET,ok
+BRG-012,Luwak White Koffie Saset,WHITE KOFFIE LUWAK,ok
+BRG-012,Luwak White Koffie Saset,LUWAK KOPI PUTIH,ok
+BRG-013,Minuman Cup Ale-Ale,CUP ALE2,ok
+BRG-013,Minuman Cup Ale-Ale,ALE ALE RASA,ok
+BRG-013,Minuman Cup Ale-Ale,MNM CUP ALE ALE,ok
+BRG-013,Minuman Cup Ale-Ale,ALE-ALE 180ML,ok
+BRG-013,Minuman Cup Ale-Ale,ALE ALE CUP,ok
+BRG-013,Minuman Cup Ale-Ale,Minuman Cup Ale-Ale,ok
+BRG-014,Minuman Cup Teh Rio,Minuman Cup Teh Rio,ok
+BRG-014,Minuman Cup Teh Rio,TEH RIO CUP,ok
+BRG-014,Minuman Cup Teh Rio,TEH RIO 180ML,ok
+BRG-014,Minuman Cup Teh Rio,MNM CUP TEH RIO,ok
+BRG-014,Minuman Cup Teh Rio,RIO TEH CUP,ok
+BRG-014,Minuman Cup Teh Rio,CUP TEH RIO GULA,ok
+BRG-015,Teh Pucuk Harum 350ml,PCK HARUM 350ML,ok
+BRG-015,Teh Pucuk Harum 350ml,TEH PCK HRM 350ML,ok
+BRG-015,Teh Pucuk Harum 350ml,TEH PUCUK BTL,ok
+BRG-015,Teh Pucuk Harum 350ml,TEH PUCUK 350ML,ok
+BRG-015,Teh Pucuk Harum 350ml,Teh Pucuk Harum 350ml,ok
+BRG-015,Teh Pucuk Harum 350ml,PUCUK HARUM 350,ok
+BRG-016,Air Mineral Le Minerale 600ml,Air Mineral Le Minerale 600ml,ok
+BRG-016,Air Mineral Le Minerale 600ml,LE MINERALE 600ML,ok
+BRG-016,Air Mineral Le Minerale 600ml,AIR LE MINERALE 600,ok
+BRG-016,Air Mineral Le Minerale 600ml,LE MINERAL 600ML,ok
+BRG-016,Air Mineral Le Minerale 600ml,AIR MNRL LEMIN 600,ok
+BRG-016,Air Mineral Le Minerale 600ml,LEMIN 600ML BTL,ok
+BRG-017,Chiki Balls Kecil,CHIKI BLS KCL,ok
+BRG-017,Chiki Balls Kecil,CHIKI BALL 10G,ok
+BRG-017,Chiki Balls Kecil,SNACK CHIKI BALLS,ok
+BRG-017,Chiki Balls Kecil,CHIKI BALLS KCL,ok
+BRG-017,Chiki Balls Kecil,Chiki Balls Kecil,ok
+BRG-017,Chiki Balls Kecil,CK BALLS KECIL,ok
+BRG-018,Snack Momogi,Snack Momogi,ok
+BRG-018,Snack Momogi,MOMOGI STICK,ok
+BRG-018,Snack Momogi,MOMOGI JAGUNG,ok
+BRG-018,Snack Momogi,MMG SNACK,ok
+BRG-018,Snack Momogi,MOMOGI 5G,ok
+BRG-018,Snack Momogi,SNACK MOMOGI BKS,ok
+BRG-019,Roti Kemasan Aoka,AOKA 65G,ok
+BRG-019,Roti Kemasan Aoka,Roti Kemasan Aoka,ok
+BRG-019,Roti Kemasan Aoka,ROTI AOKA,ok
+BRG-019,Roti Kemasan Aoka,AOKA ROTI PANGGANG,ok
+BRG-019,Roti Kemasan Aoka,ROTI KMS AOKA,ok
+BRG-019,Roti Kemasan Aoka,ROTI AOKA COKLAT,ok
+BRG-007,Indomie Goreng Original,INDM GRG ORI,ok (tambahan dummy)
+BRG-008,Mie Sedaap Goreng,MIE SDP GRG,ok (tambahan dummy)
+BRG-011,Kopi Hitam Kapal Api Saset,KA SP MIX SCT,ok (tambahan dummy)
+BRG-015,Teh Pucuk Harum 350ml,TPH 350ML BTL,ok (tambahan dummy)
