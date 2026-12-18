@@ -13,14 +13,31 @@ function AuthProvider({ children }) {
     if (storedSession) {
       try {
         const parsed = JSON.parse(storedSession);
-        setUser(parsed.user);
-        setToken(parsed.token);
+        if (parsed.user && typeof parsed.token === 'string' && parsed.token) {
+          setUser(parsed.user);
+          setToken(parsed.token);
+        } else {
+          sessionStorage.removeItem('wbj_session');
+        }
       } catch {
         // Data korup — hapus agar tidak mencemari state
         sessionStorage.removeItem('wbj_session');
       }
     }
     setIsLoading(false);
+  }, []);
+
+  useEffect(() => {
+    function handleSessionExpired() {
+      setUser(null);
+      setToken(null);
+      sessionStorage.removeItem('wbj_session');
+    }
+
+    window.addEventListener('wbj:session-expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('wbj:session-expired', handleSessionExpired);
+    };
   }, []);
 
   async function login(credentials) {
@@ -32,10 +49,12 @@ function AuthProvider({ children }) {
       JSON.stringify({ user: sessionData.user, token: sessionData.token })
     );
     // Error dari activeAuthService.login dibiarkan propagate ke pemanggil (LoginForm)
+    return sessionData;
   }
 
   // isAuthenticated diturunkan dari state user
   function logout() {
+    activeAuthService.logout();
     setUser(null);
     setToken(null);
     sessionStorage.removeItem('wbj_session');

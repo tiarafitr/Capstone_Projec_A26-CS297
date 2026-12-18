@@ -1,9 +1,10 @@
 // BUKAN data produksi — hanya untuk pengembangan dan pengujian UI
-// Shape mengikuti kontrak API yang akan ditetapkan; dapat diperbarui tanpa menyentuh komponen UI
-// TBD: field aktual setelah kontrak API backend tersedia
 const MOCK_USER = {
   id: 'mock-user-1',
-  name: 'Pemilik Warung',
+  ['full_name']: 'Pemilik Warung',
+  username: 'pemilik',
+  role: 'owner',
+  permissions: ['products.view', 'products.manage', 'dashboard.view'],
 };
 
 const authServiceMock = {
@@ -30,6 +31,10 @@ const authServiceMock = {
   async logout() {
     // No-op di mode mock
     await new Promise((resolve) => setTimeout(resolve, 0));
+  },
+
+  async getCurrentUser() {
+    return MOCK_USER;
   },
 };
 

@@ -73,8 +73,10 @@ function LoginForm() {
     setFormError(null);
 
     try {
-      await auth.login(credentials);
-      navigate('/dashboard');
+      const session = await auth.login(credentials);
+      const home = session.user.home
+        ?? (session.user.permissions?.includes('dashboard.view') ? '/dashboard' : '/sales/new');
+      navigate(home);
     } catch (error) {
       setFormError(getFormError(error));
       setIsSubmitting(false);
@@ -93,10 +95,9 @@ function LoginForm() {
           </div>
         )}
 
-        {/* PENDING: label "Username" belum dikonfirmasi dari Figma frame 3:211 — mungkin "Email" */}
         <Input
           id="username"
-          label="Username"
+          label="Username atau email"
           type="text"
           autoComplete="username"
           value={credentials.username}
