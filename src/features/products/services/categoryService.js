@@ -1,62 +1,36 @@
 import request from '../../../services/apiClient.js';
 
-/**
- * Real service untuk kategori produk.
- * Berkomunikasi dengan backend melalui apiClient.
- *
- * CATATAN: Seluruh endpoint di bawah ini adalah placeholder sementara.
- * Endpoint, request body, dan response schema mengikuti kontrak API backend
- * yang belum tersedia. Jangan mengintegrasikan ke backend nyata sebelum
- * kontrak API resmi tersedia.
- *
- * Antarmuka ini identik dengan categoryServiceMock.js.
- * Pemilihan aktif/tidak dilakukan oleh services/index.js via mockAdapter.
- */
+function mapCategory(category) {
+  return {
+    id: category.id,
+    name: category.name,
+    productCount: category.product_count ?? 0,
+  };
+}
+
 const categoryService = {
-  /**
-   * Mengambil seluruh daftar kategori.
-   * @returns {Promise<Array>}
-   */
   async getCategories() {
-    // TBD: kontrak API belum tersedia — endpoint sementara
-    return await request('/categories');
+    const response = await request('/categories');
+    return response.data.map(mapCategory);
   },
 
-  /**
-   * Membuat kategori baru.
-   * @param {{ name: string }} data
-   * @returns {Promise<Object>}
-   */
   async createCategory(data) {
-    // TBD: kontrak API belum tersedia — endpoint dan request body sementara
-    return await request('/categories', {
+    const response = await request('/categories', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return mapCategory(response.data);
   },
 
-  /**
-   * Memperbarui kategori yang sudah ada.
-   * @param {string} id
-   * @param {{ name: string }} data
-   * @returns {Promise<Object>}
-   */
   async updateCategory(id, data) {
-    // TBD: kontrak API belum tersedia — endpoint dan HTTP method sementara
-    return await request(`/categories/${id}`, {
-      method: 'PUT',
+    const response = await request(`/categories/${id}`, {
+      method: 'PATCH',
       body: JSON.stringify(data),
     });
+    return mapCategory(response.data);
   },
 
-  /**
-   * Menghapus kategori.
-   * Backend menentukan apakah penghapusan diizinkan berdasarkan relasi data.
-   * @param {string} id
-   * @returns {Promise<void>}
-   */
   async deleteCategory(id) {
-    // TBD: kontrak API belum tersedia — endpoint sementara
     await request(`/categories/${id}`, {
       method: 'DELETE',
     });

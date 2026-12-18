@@ -11,11 +11,14 @@ import {
   TableHeaderCell,
   TableRow,
 } from '../../../components/ui/Table.jsx';
+import { useAuth } from '../../auth/hooks/useAuth.js';
 import useCategories from '../hooks/useCategories.js';
 import CategoryDeleteModal from './CategoryDeleteModal.jsx';
 import CategoryForm from './CategoryForm.jsx';
 
 function CategoryList() {
+  const { user } = useAuth();
+  const canManageProducts = user?.permissions?.includes('products.manage') ?? false;
   const {
     categories,
     isLoading,
@@ -61,6 +64,11 @@ function CategoryList() {
           </button>
         </div>
       )}
+      {!canManageProducts && (
+        <p className="text-sm text-text-secondary" role="status">
+          Akun ini hanya memiliki akses baca untuk data kategori.
+        </p>
+      )}
       <Card className="p-0">
         <div className="flex items-center justify-between gap-4 p-5">
           <div>
@@ -69,10 +77,12 @@ function CategoryList() {
               Kelola kategori untuk mengelompokkan produk.
             </p>
           </div>
-          <Button onClick={() => setShowAddModal(true)}>
-            <Plus size={16} aria-hidden="true" />
-            Tambah Kategori
-          </Button>
+          {canManageProducts && (
+            <Button onClick={() => setShowAddModal(true)}>
+              <Plus size={16} aria-hidden="true" />
+              Tambah Kategori
+            </Button>
+          )}
         </div>
 
         {isLoading ? (
@@ -96,7 +106,9 @@ function CategoryList() {
                 <TableRow>
                   <TableHeaderCell>Nama Kategori</TableHeaderCell>
                   <TableHeaderCell>Jumlah Produk</TableHeaderCell>
-                  <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
+                  {canManageProducts && (
+                    <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
+                  )}
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -106,26 +118,28 @@ function CategoryList() {
                     <TableCell>
                       <Badge variant="neutral">{category.productCount ?? 0}</Badge>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          className="rounded-lg p-2 text-text-secondary hover:bg-surface hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                          onClick={() => setEditingCategory(category)}
-                          aria-label={`Ubah kategori ${category.name}`}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-lg p-2 text-text-secondary hover:bg-error-bg hover:text-error focus:outline-none focus:ring-2 focus:ring-primary"
-                          onClick={() => setDeletingCategory(category)}
-                          aria-label={`Hapus kategori ${category.name}`}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
-                      </div>
-                    </TableCell>
+                    {canManageProducts && (
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            className="rounded-lg p-2 text-text-secondary hover:bg-surface hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                            onClick={() => setEditingCategory(category)}
+                            aria-label={`Ubah kategori ${category.name}`}
+                          >
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="rounded-lg p-2 text-text-secondary hover:bg-error-bg hover:text-error focus:outline-none focus:ring-2 focus:ring-primary"
+                            onClick={() => setDeletingCategory(category)}
+                            aria-label={`Hapus kategori ${category.name}`}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))}
               </TableBody>

@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '../../../components/ui/Table.jsx';
 import { formatCurrency } from '../../../utils/formatCurrency.js';
+import { useAuth } from '../../auth/hooks/useAuth.js';
 import useCategories from '../hooks/useCategories.js';
 import useProducts from '../hooks/useProducts.js';
 import ProductDeleteModal from './ProductDeleteModal.jsx';
@@ -28,6 +29,8 @@ function StockBadge({ stock, minStock }) {
 }
 
 function ProductList() {
+  const { user } = useAuth();
+  const canManageProducts = user?.permissions?.includes('products.manage') ?? false;
   const {
     products,
     isLoading,
@@ -61,7 +64,7 @@ function ProductList() {
   async function handleDeleteProduct(id) {
     await deleteProduct(id);
     setDeletingProduct(null);
-    setNotice('Produk berhasil dihapus.');
+    setNotice('Produk berhasil dinonaktifkan.');
   }
 
   function closeForm() {
@@ -87,6 +90,11 @@ function ProductList() {
           </button>
         </div>
       )}
+      {!canManageProducts && (
+        <p className="text-sm text-text-secondary" role="status">
+          Akun ini hanya memiliki akses baca untuk data produk.
+        </p>
+      )}
       <Card className="p-0">
         <div className="flex flex-col gap-4 p-5">
           <div className="flex items-center justify-between gap-4">
@@ -96,10 +104,12 @@ function ProductList() {
                 Cari dan kelola informasi produk serta stok.
               </p>
             </div>
-            <Button onClick={() => setShowAddModal(true)}>
-              <Plus size={16} aria-hidden="true" />
-              Tambah Produk
-            </Button>
+            {canManageProducts && (
+              <Button onClick={() => setShowAddModal(true)}>
+                <Plus size={16} aria-hidden="true" />
+                Tambah Produk
+              </Button>
+            )}
           </div>
           <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_240px]">
             <Input
@@ -185,22 +195,26 @@ function ProductList() {
                         >
                           <Eye size={16} aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          className="rounded-lg p-2 text-text-secondary hover:bg-surface hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-                          onClick={() => setEditingProduct(product)}
-                          aria-label={`Ubah produk ${product.name}`}
-                        >
-                          <Pencil size={16} aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          className="rounded-lg p-2 text-text-secondary hover:bg-error-bg hover:text-error focus:outline-none focus:ring-2 focus:ring-primary"
-                          onClick={() => setDeletingProduct(product)}
-                          aria-label={`Hapus produk ${product.name}`}
-                        >
-                          <Trash2 size={16} aria-hidden="true" />
-                        </button>
+                        {canManageProducts && (
+                          <>
+                            <button
+                              type="button"
+                              className="rounded-lg p-2 text-text-secondary hover:bg-surface hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                              onClick={() => setEditingProduct(product)}
+                              aria-label={`Ubah produk ${product.name}`}
+                            >
+                              <Pencil size={16} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-lg p-2 text-text-secondary hover:bg-error-bg hover:text-error focus:outline-none focus:ring-2 focus:ring-primary"
+                              onClick={() => setDeletingProduct(product)}
+                              aria-label={`Hapus produk ${product.name}`}
+                            >
+                              <Trash2 size={16} aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>
@@ -221,6 +235,7 @@ function ProductList() {
       <ProductDetailModal
         isOpen={!!viewingProduct}
         product={viewingProduct}
+        canEdit={canManageProducts}
         onClose={() => setViewingProduct(null)}
         onEdit={() => {
           setEditingProduct(viewingProduct);

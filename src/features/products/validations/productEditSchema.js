@@ -66,12 +66,12 @@ const productEditSchema = Joi.object({
 
   sellPrice: Joi.number()
     .integer()
-    .min(0)
+    .min(1)
     .required()
     .messages({
       'number.base': 'Harga jual harus berupa angka',
       'number.integer': 'Harga jual harus berupa angka bulat',
-      'number.min': 'Harga jual tidak boleh negatif',
+      'number.min': 'Harga jual harus lebih besar dari 0',
       'any.required': 'Harga jual tidak boleh kosong',
     }),
 

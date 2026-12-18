@@ -31,10 +31,10 @@ function ProductDeleteModal({ isOpen, product, onClose, onDelete }) {
     <Modal
       isOpen={isOpen}
       onClose={isDeleting ? undefined : onClose}
-      title="Hapus Produk"
+      title="Nonaktifkan Produk"
     >
       <p className="mb-6 text-sm text-text-secondary">
-        Apakah Anda yakin ingin menghapus produk{' '}
+        Apakah Anda yakin ingin menonaktifkan produk{' '}
         <span className="font-semibold text-text-primary">{product?.name}</span>{' '}
         dari daftar?
       </p>
@@ -48,7 +48,7 @@ function ProductDeleteModal({ isOpen, product, onClose, onDelete }) {
           Batal
         </Button>
         <Button variant="danger" isLoading={isDeleting} onClick={handleDelete}>
-          Hapus
+          Nonaktifkan
         </Button>
       </div>
     </Modal>

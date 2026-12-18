@@ -11,7 +11,7 @@ function StockBadge({ stock, minStock }) {
   return null;
 }
 
-function ProductDetailModal({ isOpen, product, onClose, onEdit }) {
+function ProductDetailModal({ isOpen, product, onClose, onEdit, canEdit = true }) {
   if (!product) {
     return <Modal isOpen={false} onClose={onClose} title="Detail Produk" />;
   }
@@ -19,10 +19,12 @@ function ProductDetailModal({ isOpen, product, onClose, onEdit }) {
   const details = [
     ['Kategori', product.categoryName ?? '-'],
     ['Satuan', product.unit],
-    ['Harga Beli', formatCurrency(product.buyPrice)],
     ['Harga Jual', formatCurrency(product.sellPrice)],
     ['Batas Minimum Stok', product.minStock],
   ];
+  if (product.buyPrice !== undefined) {
+    details.splice(2, 0, ['Harga Beli', formatCurrency(product.buyPrice)]);
+  }
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Detail Produk">
@@ -42,9 +44,11 @@ function ProductDetailModal({ isOpen, product, onClose, onEdit }) {
             </div>
           ))}
         </dl>
-        <div className="flex justify-end">
-          <Button onClick={onEdit}>Ubah Produk</Button>
-        </div>
+        {canEdit && (
+          <div className="flex justify-end">
+            <Button onClick={onEdit}>Ubah Produk</Button>
+          </div>
+        )}
       </div>
     </Modal>
   );
