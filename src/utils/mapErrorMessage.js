@@ -25,6 +25,10 @@ export function mapErrorMessage(error) {
     );
   }
 
+  if (error.name === 'ApiError' && error.status === 403) {
+    return error.message || 'Akun ini tidak memiliki izin untuk melakukan tindakan tersebut.';
+  }
+
   if (error.name === 'ApiError') {
     return error.message || 'Operasi gagal. Coba lagi.';
   }

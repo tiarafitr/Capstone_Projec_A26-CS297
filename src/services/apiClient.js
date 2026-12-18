@@ -6,6 +6,8 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.code = data?.error?.code ?? data?.code ?? null;
+    this.details = data?.error?.details ?? data?.details ?? null;
   }
 }
 
@@ -31,6 +33,19 @@ function buildUrl(baseUrl, endpoint) {
   return `${normalizedBase}${normalizedEndpoint}`;
 }
 
+function getStoredToken() {
+  const storedSession = sessionStorage.getItem('wbj_session');
+  if (!storedSession) return null;
+
+  try {
+    const session = JSON.parse(storedSession);
+    return typeof session.token === 'string' ? session.token : null;
+  } catch {
+    sessionStorage.removeItem('wbj_session');
+    return null;
+  }
+}
+
 async function parseBody(response, isSuccess) {
   const text = await response.text();
 
@@ -54,13 +69,17 @@ async function request(endpoint, options = {}) {
 
   // Destructure headers dulu agar spread `restOptions` tidak menimpa penggabungan header.
   const { headers: callerHeaders = {}, ...restOptions } = options;
+  const token = getStoredToken();
 
   const fetchOptions = {
     method: 'GET',
     ...restOptions,
     headers: {
-      'Content-Type': 'application/json',
       Accept: 'application/json',
+      ...(typeof FormData !== 'undefined' && restOptions.body instanceof FormData
+        ? {}
+        : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...callerHeaders,
     },
   };
@@ -80,10 +99,27 @@ async function request(endpoint, options = {}) {
 
   if (!response.ok) {
     const message =
-      (data && typeof data === 'object' && data.message) ||
+      (data && typeof data === 'object' && (data.error?.message || data.message)) ||
       `Permintaan gagal dengan status ${response.status}.`;
 
-    throw new ApiError(response.status, message, data);
+    const error = new ApiError(response.status, message, data);
+    const expiredSessionCodes = new Set([
+      'UNAUTHENTICATED',
+      'INVALID_TOKEN',
+      'TOKEN_EXPIRED',
+      'ACCOUNT_INACTIVE',
+    ]);
+
+    if (
+      response.status === 401 &&
+      endpoint !== '/auth/login' &&
+      expiredSessionCodes.has(error.code) &&
+      typeof window !== 'undefined'
+    ) {
+      window.dispatchEvent(new CustomEvent('wbj:session-expired'));
+    }
+
+    throw error;
   }
 
   return data;
