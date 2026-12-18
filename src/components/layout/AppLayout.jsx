@@ -78,7 +78,7 @@ function AppLayout() {
           onMenuToggle={() => setIsSidebarOpen((prev) => !prev)}
           isSidebarOpen={isSidebarOpen}
         />
-        <main className="flex-1 overflow-auto bg-surface p-8">
+        <main className="flex-1 overflow-auto bg-surface p-4 md:p-8">
           <Outlet />
         </main>
       </div>
