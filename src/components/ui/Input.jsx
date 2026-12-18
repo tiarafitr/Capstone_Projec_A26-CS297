@@ -4,6 +4,7 @@ const Input = ({
   error,
   helperText,
   disabled = false,
+  inputRef,
   ...rest
 }) => {
   const helperTextId = id ? `${id}-helper` : undefined;
@@ -34,6 +35,7 @@ const Input = ({
 
       <input
         id={id}
+        ref={inputRef}
         aria-describedby={describedBy}
         aria-invalid={!!error}
         disabled={disabled}
