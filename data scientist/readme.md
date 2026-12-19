@@ -1,7 +1,7 @@
 # Studi_kasus-WarungBangJack
 ===================================================================
 ## Ringkasan Wawancara UMKM — Warung Bang Jack
-- **Narasumber & Tanggal:** Ai Nurjanah — 26 Oktober 2026
+- **Narasumber & Tanggal:** Ai Nurjanah — 28 Oktober 2026
 - **Segmen Pembeli & Operasional:** Usaha mikro yang melayani pembeli kalangan siswa SMA dan masyarakat umum, dioperasikan oleh 2 orang dengan pembagian tugas melayani/menunggu dan belanja.
 - **Metode Pembayaran:** Tunai, QRIS, dan DANA, dengan pembayaran tunai sebagai metode yang paling banyak digunakan.
 - **Jam Sibuk & Volume Transaksi:** Ramai setiap hari pada pukul **07.00–12.00** (lokasi dekat sekolah), dengan perkiraan sekitar **50–100 orang** pembeli per hari.
