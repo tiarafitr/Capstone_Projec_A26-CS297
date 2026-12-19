@@ -1,0 +1,326 @@
+{
+  "source_file": "ae_model/data/product_aliases.csv",
+  "negatives_file": "/Users/fakhrinurramdhani/Documents/Capstone/ae_model/data/unregistered_names.csv",
+  "rows": 106,
+  "products": 17,
+  "train_rows": 72,
+  "test_rows": 34,
+  "unregistered_tune": 15,
+  "unregistered_test": 15,
+  "split_method": "Distinct normalized aliases held out per product (25%); 4-fold stratified CV on train; seed 42",
+  "selection": "Highest share of CV aliases accepted correctly at the lowest threshold with zero wrong matches and zero tuning-set unregistered names accepted; test set not used for selection",
+  "candidates": {
+    "char_2_4_C1": {
+      "ngram_range": [
+        2,
+        4
+      ],
+      "C": 1,
+      "cv_accuracy": 0.9028,
+      "cv_threshold": {
+        "threshold": 0.3,
+        "accepted_correct_rate": 0.0,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 0.9706,
+        "macro_f1": 0.9686,
+        "threshold": 0.3,
+        "accepted_correct_rate": 0.0588,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_2_4_C10": {
+      "ngram_range": [
+        2,
+        4
+      ],
+      "C": 10,
+      "cv_accuracy": 0.9583,
+      "cv_threshold": {
+        "threshold": 0.4,
+        "accepted_correct_rate": 0.6389,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.4,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_2_4_C30": {
+      "ngram_range": [
+        2,
+        4
+      ],
+      "C": 30,
+      "cv_accuracy": 0.9444,
+      "cv_threshold": {
+        "threshold": 0.5,
+        "accepted_correct_rate": 0.6667,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.5,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_2_4_C100": {
+      "ngram_range": [
+        2,
+        4
+      ],
+      "C": 100,
+      "cv_accuracy": 0.9444,
+      "cv_threshold": {
+        "threshold": 0.6,
+        "accepted_correct_rate": 0.75,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.6,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15,
+        "per_product": {
+          "BRG-001": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-002": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-003": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-004": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-007": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-008": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-009": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-010": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-011": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-012": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-013": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-014": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-015": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-016": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-017": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-018": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "BRG-019": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 2.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 34.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 34.0
+          }
+        }
+      }
+    },
+    "char_3_5_C1": {
+      "ngram_range": [
+        3,
+        5
+      ],
+      "C": 1,
+      "cv_accuracy": 0.875,
+      "cv_threshold": {
+        "threshold": 0.3,
+        "accepted_correct_rate": 0.0,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 0.9706,
+        "macro_f1": 0.9686,
+        "threshold": 0.3,
+        "accepted_correct_rate": 0.0294,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_3_5_C10": {
+      "ngram_range": [
+        3,
+        5
+      ],
+      "C": 10,
+      "cv_accuracy": 0.9306,
+      "cv_threshold": {
+        "threshold": 0.5,
+        "accepted_correct_rate": 0.4028,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.5,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_3_5_C30": {
+      "ngram_range": [
+        3,
+        5
+      ],
+      "C": 30,
+      "cv_accuracy": 0.9306,
+      "cv_threshold": {
+        "threshold": 0.65,
+        "accepted_correct_rate": 0.5139,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.65,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    },
+    "char_3_5_C100": {
+      "ngram_range": [
+        3,
+        5
+      ],
+      "C": 100,
+      "cv_accuracy": 0.9306,
+      "cv_threshold": {
+        "threshold": 0.8,
+        "accepted_correct_rate": 0.4861,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      },
+      "test": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "threshold": 0.8,
+        "accepted_correct_rate": 0.9706,
+        "wrong_accepted": 0,
+        "unregistered_accepted": 0,
+        "unregistered_total": 15
+      }
+    }
+  },
+  "selected": "char_2_4_C100",
+  "threshold": 0.6,
+  "note": "Evaluates name matching only, not reading text from photos. Aliases are dummy data."
+}

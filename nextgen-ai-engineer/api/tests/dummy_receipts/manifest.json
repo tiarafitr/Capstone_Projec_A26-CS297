@@ -1,0 +1,445 @@
+[
+  {
+    "file": "01_grosir_jelas_sembako.png",
+    "scenario": "Struk jelas sembako & mie instan",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-001",
+        "name": "Beras Medium Super",
+        "quantity": 10,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-002",
+        "name": "Minyak Goreng Sawit 1L",
+        "quantity": 12,
+        "unit": "botol"
+      },
+      {
+        "code": "BRG-003",
+        "name": "Gula Pasir Putih",
+        "quantity": 5,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-007",
+        "name": "Indomie Goreng Original",
+        "quantity": 40,
+        "unit": "bungkus"
+      },
+      {
+        "code": "BRG-008",
+        "name": "Mie Sedaap Goreng",
+        "quantity": 20,
+        "unit": "bungkus"
+      }
+    ]
+  },
+  {
+    "file": "02_grosir_jelas_minuman_snack.png",
+    "scenario": "Struk jelas minuman & snack (9 item)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-011",
+        "quantity": 24,
+        "unit": "saset"
+      },
+      {
+        "code": "BRG-012",
+        "quantity": 20,
+        "unit": "saset"
+      },
+      {
+        "code": "BRG-013",
+        "quantity": 24,
+        "unit": "cup"
+      },
+      {
+        "code": "BRG-014",
+        "quantity": 24,
+        "unit": "cup"
+      },
+      {
+        "code": "BRG-015",
+        "quantity": 12,
+        "unit": "botol"
+      },
+      {
+        "code": "BRG-016",
+        "quantity": 24,
+        "unit": "btl"
+      },
+      {
+        "code": "BRG-017",
+        "quantity": 20,
+        "unit": "bks"
+      },
+      {
+        "code": "BRG-018",
+        "quantity": 20,
+        "unit": "bks"
+      },
+      {
+        "code": "BRG-019",
+        "quantity": 15,
+        "unit": "pcs"
+      }
+    ]
+  },
+  {
+    "file": "03_grosir_singkatan_alias.png",
+    "scenario": "Struk singkatan/alias produk untuk uji model pencocokan",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-001",
+        "quantity": 15,
+        "unit": "KG"
+      },
+      {
+        "code": "BRG-002",
+        "quantity": 6,
+        "unit": "BTL"
+      },
+      {
+        "code": "BRG-007",
+        "quantity": 30,
+        "unit": "BKS"
+      },
+      {
+        "code": "BRG-009",
+        "quantity": 20,
+        "unit": "BKS"
+      },
+      {
+        "code": "BRG-011",
+        "quantity": 30,
+        "unit": "SST"
+      },
+      {
+        "code": "BRG-016",
+        "quantity": 12,
+        "unit": "BTL"
+      },
+      {
+        "code": "BRG-019",
+        "quantity": 10,
+        "unit": "PCS"
+      }
+    ]
+  },
+  {
+    "file": "04_grosir_campur_tak_terdaftar.png",
+    "scenario": "Campuran barang terdaftar dan barang tidak terdaftar di katalog",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-004",
+        "quantity": 5,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-010",
+        "quantity": 25,
+        "unit": "bks"
+      },
+      {
+        "code": null,
+        "name": "SABUN LIFEBUOY 100G",
+        "quantity": 6,
+        "unit": "pcs"
+      },
+      {
+        "code": null,
+        "name": "ROKOK SURYA 12",
+        "quantity": 4,
+        "unit": "bks"
+      }
+    ]
+  },
+  {
+    "file": "05_struk_miring_noise.jpg",
+    "scenario": "Struk agak miring + noise kertas termal (masih terbaca)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-003",
+        "quantity": 8,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-015",
+        "quantity": 10,
+        "unit": "btl"
+      },
+      {
+        "code": "BRG-018",
+        "quantity": 12,
+        "unit": "bks"
+      }
+    ]
+  },
+  {
+    "file": "06_struk_buram_parah.jpg",
+    "scenario": "Struk sangat buram untuk uji IMAGE_UNREADABLE",
+    "expected_status": "failed",
+    "expected_error_code": "IMAGE_UNREADABLE"
+  },
+  {
+    "file": "07_struk_terpotong.jpg",
+    "scenario": "Struk terpotong kanan dan bawah untuk uji deteksi is_cropped",
+    "expected_status": "success_or_failed_needs_review"
+  },
+  {
+    "file": "08_bukan_struk_spanduk.png",
+    "scenario": "Gambar spanduk toko (bukan struk) untuk uji NOT_A_RECEIPT",
+    "expected_status": "failed",
+    "expected_error_code": "NOT_A_RECEIPT"
+  },
+  {
+    "file": "09_grosir_kuantitas_dus_renceng.png",
+    "scenario": "Struk satuan grosir (dus, renceng, karton, lusin)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-007",
+        "quantity": 2,
+        "unit": "dus"
+      },
+      {
+        "code": "BRG-011",
+        "quantity": 3,
+        "unit": "renceng"
+      },
+      {
+        "code": "BRG-015",
+        "quantity": 1,
+        "unit": "karton"
+      },
+      {
+        "code": "BRG-019",
+        "quantity": 2,
+        "unit": "lusin"
+      }
+    ]
+  },
+  {
+    "file": "10_grosir_kuantitas_desimal.png",
+    "scenario": "Struk kuantitas pecahan/desimal (2.5 kg, 1.5 kg, 0.5 kg)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-001",
+        "quantity": 2.5,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-004",
+        "quantity": 1.5,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-003",
+        "quantity": 0.5,
+        "unit": "kg"
+      }
+    ]
+  },
+  {
+    "file": "11_grosir_diskon_ppn.png",
+    "scenario": "Struk dengan subtotal, diskon, dan PPN (tidak boleh masuk items)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-002",
+        "quantity": 10,
+        "unit": "btl"
+      },
+      {
+        "code": "BRG-016",
+        "quantity": 24,
+        "unit": "btl"
+      },
+      {
+        "code": "BRG-017",
+        "quantity": 20,
+        "unit": "bks"
+      }
+    ]
+  },
+  {
+    "file": "12_grosir_nama_dua_baris.png",
+    "scenario": "Struk dengan deskripsi barang dua baris",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-012",
+        "quantity": 15,
+        "unit": "saset"
+      },
+      {
+        "code": "BRG-013",
+        "quantity": 24,
+        "unit": "cup"
+      },
+      {
+        "code": "BRG-014",
+        "quantity": 24,
+        "unit": "cup"
+      }
+    ]
+  },
+  {
+    "file": "13_struk_tanpa_header_tanggal.png",
+    "scenario": "Struk tanpa nama toko dan tanggal (metadata boleh null)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-008",
+        "quantity": 10,
+        "unit": "bks"
+      },
+      {
+        "code": "BRG-010",
+        "quantity": 10,
+        "unit": "bks"
+      },
+      {
+        "code": "BRG-009",
+        "quantity": 10,
+        "unit": "bks"
+      }
+    ]
+  },
+  {
+    "file": "14_nota_informal_huruf_kecil.png",
+    "scenario": "Nota informal huruf kecil (mirip catatan toko)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-007",
+        "quantity": 25,
+        "unit": "pcs"
+      },
+      {
+        "code": "BRG-011",
+        "quantity": 20,
+        "unit": "pcs"
+      },
+      {
+        "code": "BRG-016",
+        "quantity": 12,
+        "unit": "btl"
+      },
+      {
+        "code": "BRG-018",
+        "quantity": 15,
+        "unit": "bks"
+      }
+    ]
+  },
+  {
+    "file": "15_struk_gelap_kontras_rendah.jpg",
+    "scenario": "Struk pencahayaan gelap / kontras rendah (masih terbaca)",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-001",
+        "name": "Beras Medium Super",
+        "quantity": 10,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-002",
+        "name": "Minyak Goreng Sawit 1L",
+        "quantity": 12,
+        "unit": "botol"
+      },
+      {
+        "code": "BRG-003",
+        "name": "Gula Pasir Putih",
+        "quantity": 5,
+        "unit": "kg"
+      },
+      {
+        "code": "BRG-007",
+        "name": "Indomie Goreng Original",
+        "quantity": 40,
+        "unit": "bungkus"
+      },
+      {
+        "code": "BRG-008",
+        "name": "Mie Sedaap Goreng",
+        "quantity": 20,
+        "unit": "bungkus"
+      }
+    ]
+  },
+  {
+    "file": "16_struk_bayangan_lipatan.jpg",
+    "scenario": "Struk dengan bayangan gelap melintang di tengah",
+    "expected_status": "success"
+  },
+  {
+    "file": "17_struk_rotasi_miring.jpg",
+    "scenario": "Struk miring -12 derajat di atas meja",
+    "expected_status": "success",
+    "expected_items": [
+      {
+        "code": "BRG-001",
+        "quantity": 15,
+        "unit": "KG"
+      },
+      {
+        "code": "BRG-002",
+        "quantity": 6,
+        "unit": "BTL"
+      },
+      {
+        "code": "BRG-007",
+        "quantity": 30,
+        "unit": "BKS"
+      },
+      {
+        "code": "BRG-009",
+        "quantity": 20,
+        "unit": "BKS"
+      },
+      {
+        "code": "BRG-011",
+        "quantity": 30,
+        "unit": "SST"
+      },
+      {
+        "code": "BRG-016",
+        "quantity": 12,
+        "unit": "BTL"
+      },
+      {
+        "code": "BRG-019",
+        "quantity": 10,
+        "unit": "PCS"
+      }
+    ]
+  },
+  {
+    "file": "18_struk_tanpa_item.png",
+    "scenario": "Struk transaksi batal tanpa baris barang (uji NO_ITEMS_FOUND)",
+    "expected_status": "failed",
+    "expected_error_code": "NO_ITEMS_FOUND"
+  },
+  {
+    "file": "19_struk_buram_ekstrem.jpg",
+    "scenario": "Struk buram ekstrem untuk uji IMAGE_UNREADABLE (sampel ke-2)",
+    "expected_status": "failed",
+    "expected_error_code": "IMAGE_UNREADABLE"
+  },
+  {
+    "file": "20_bukan_struk_qris.png",
+    "scenario": "Poster QRIS (bukan struk) untuk uji NOT_A_RECEIPT (sampel ke-2)",
+    "expected_status": "failed",
+    "expected_error_code": "NOT_A_RECEIPT"
+  }
+]
