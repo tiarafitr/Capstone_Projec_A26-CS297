@@ -1,0 +1,24 @@
+# Blueprint Render untuk AI service Warung Bang Jack.
+# Deploy: Render -> New -> Web Service -> repo ini, Root Directory = nextgen-ai-engineer.
+# Nilai rahasia (sync: false) diisi manual di dashboard, TIDAK ditulis di sini.
+services:
+  - type: web
+    name: warung-bang-jack-ai
+    runtime: python
+    rootDir: nextgen-ai-engineer
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn api.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "25"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_SERVICE_API_KEY
+        sync: false

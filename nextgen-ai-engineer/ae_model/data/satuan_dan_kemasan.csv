@@ -1,0 +1,18 @@
+kode_produk,nama_katalog,satuan_stok,kemasan_grosir,isi_per_kemasan,catatan
+BRG-001,Beras Medium Super,kg,karung,25,Data dummy - umum di grosir beras 25kg/karung (bisa juga 5kg/10kg/50kg)
+BRG-002,Minyak Goreng Sawit 1L,pouch,dus,12,Data dummy - umumnya 1 dus isi 12 pouch 1L
+BRG-003,Gula Pasir Putih,kg,bal,10,Data dummy - atau karung 50kg / dus 20x1kg
+BRG-004,Telur Ayam Negeri,kg,peti,15,Data dummy - 1 peti kayu umumnya ±15kg
+BRG-007,Indomie Goreng Original,bungkus,dus,40,Data dummy - 1 dus isi 40 bungkus
+BRG-008,Mie Sedaap Goreng,bungkus,dus,40,Data dummy - 1 dus isi 40 bungkus
+BRG-009,Indomie Ayam Bawang,bungkus,dus,40,Data dummy - 1 dus isi 40 bungkus
+BRG-010,Mie Sedaap Soto,bungkus,dus,40,Data dummy - 1 dus isi 40 bungkus
+BRG-011,Kopi Hitam Kapal Api Saset,saset,renceng,10,Data dummy - 1 renceng isi 10 saset (1 dus isi 12 renceng)
+BRG-012,Luwak White Koffie Saset,saset,renceng,10,Data dummy - 1 renceng isi 10 saset (1 dus isi 12 renceng)
+BRG-013,Minuman Cup Ale-Ale,cup,dus,24,Data dummy - 1 dus isi 24 cup 180ml
+BRG-014,Minuman Cup Teh Rio,cup,dus,24,Data dummy - 1 dus isi 24 cup 180ml
+BRG-015,Teh Pucuk Harum 350ml,botol,dus,24,Data dummy - 1 dus isi 24 botol
+BRG-016,Air Mineral Le Minerale 600ml,botol,dus,24,Data dummy - 1 dus isi 24 botol
+BRG-017,Chiki Balls Kecil,bungkus,renceng,10,Data dummy - 1 renceng/pak isi 10 bungkus kecil
+BRG-018,Snack Momogi,pcs,pak,20,Data dummy - 1 pak/box isi 20 pcs stick
+BRG-019,Roti Kemasan Aoka,bungkus,dus,60,Data dummy - umumnya 1 dus isi 60 bungkus
