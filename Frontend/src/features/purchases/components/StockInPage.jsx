@@ -315,16 +315,34 @@ function StockInPage() {
       {canScan && tab === 'receipts' && (
         <>
           <Card>
-            <div className="mb-4"><h2 className="font-semibold text-text-primary">Pindai struk pembelian</h2><p className="mt-1 text-xs text-text-secondary">Unggah foto atau ambil langsung dari kamera. Periksa hasil ekstraksi sebelum stok diterapkan.</p></div>
+            <div className="mb-4"><h2 className="font-semibold text-text-primary">Pindai struk pembelian</h2><p className="mt-1 text-xs text-text-secondary">Pilih salah satu cara untuk memasukkan foto. Setelah foto tersedia, pindai untuk memeriksa hasil ekstraksi sebelum stok diterapkan.</p></div>
             <form onSubmit={uploadReceipt} className="flex flex-col gap-4">
-              <Input inputRef={uploadInputRef} id="receipt-image" label="Pilih foto struk" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+              <Input
+                inputRef={uploadInputRef}
+                id="receipt-image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Pilih foto struk dari perangkat"
+                className="sr-only"
+                disabled={submitting}
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  setError('');
+                }}
+              />
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button variant="secondary" onClick={openCamera} disabled={submitting}>
-                  <Camera size={16} />Foto langsung dari kamera
+                <Button type="button" variant="secondary" onClick={() => uploadInputRef.current?.click()} disabled={submitting}>
+                  <Upload size={16} />Unggah foto
                 </Button>
-                <Button type="submit" isLoading={submitting} disabled={!file}><Upload size={16} />Unggah & pindai</Button>
+                <Button type="button" variant="secondary" onClick={openCamera} disabled={submitting}>
+                  <Camera size={16} />Foto langsung
+                </Button>
               </div>
               {file && <p className="text-xs text-text-secondary" role="status">Foto siap dipindai: {file.name}</p>}
+              <div>
+                <Button type="submit" isLoading={submitting} disabled={!file}><ArrowDownToLine size={16} />Pindai struk</Button>
+                {!file && <p className="mt-2 text-xs text-text-secondary">Pilih foto atau ambil foto langsung untuk mengaktifkan pemindaian.</p>}
+              </div>
             </form>
           </Card>
           <Card className="p-0">
