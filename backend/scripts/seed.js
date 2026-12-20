@@ -11,7 +11,7 @@ import { getPool, closePool } from '../src/db.js';
 // -----------------------------------------------------------------------------
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATASETS_DIR = path.resolve(__dirname, '../../db/datasets');
+const DATASETS_DIR = path.resolve(__dirname, '../db/datasets');
 
 // Satuan resmi (keputusan tim 1b-E). JANGAN ditebak. Kunci = products.code.
 export const UNIT_BY_CODE = {

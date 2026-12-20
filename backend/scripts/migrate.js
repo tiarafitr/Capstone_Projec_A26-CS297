@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { getPool, closePool } from '../src/db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATIONS_DIR = path.resolve(__dirname, '../../db/migrations');
+const MIGRATIONS_DIR = path.resolve(__dirname, '../db/migrations');
 
 async function ensureMigrationsTable(client) {
   await client.query(`

@@ -8,7 +8,7 @@ import { validateTransactionRow, readErrorCsv } from './helpers/fixtures.js';
 // File tersebut dibaca apa adanya dari db/datasets (bukan dikarang).
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ERROR_CSV = path.resolve(__dirname, '../../db/datasets/test_scenario_error.csv');
+const ERROR_CSV = path.resolve(__dirname, '../db/datasets/test_scenario_error.csv');
 
 describe('1b-I · validasi baris (test_scenario_error.csv)', () => {
   const rows = readErrorCsv(ERROR_CSV);
